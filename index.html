@@ -94,6 +94,7 @@ html, body {
 width: 100%;
 height: 100vh;
 height: 100dvh;
+height: var(--app-height, 100dvh);
 overflow: hidden;
 overflow: clip;
 -webkit-text-size-adjust: 100%;
@@ -1062,7 +1063,15 @@ grid-template-rows: 1fr;
 }
 
 .accordion-panel-inner {
+min-height: 0;
 overflow: hidden;
+visibility: hidden;
+transition: visibility 0s linear 0.32s;
+}
+
+.accordion-item.is-open .accordion-panel-inner {
+visibility: visible;
+transition: visibility 0s linear 0s;
 }
 
 .accordion-editor-shell {
@@ -1224,8 +1233,16 @@ overflow-x: auto;
 overflow-y: hidden;
 padding: 8px 4px;
 height: 126px;
-justify-content: safe center;
+justify-content: flex-start;
 -webkit-overflow-scrolling: touch;
+}
+
+.minimap-list > :first-child {
+margin-left: auto;
+}
+
+.minimap-list > :last-child {
+margin-right: auto;
 }
 
 .minimap-item {
@@ -1296,6 +1313,7 @@ justify-content: center;
 
 .minimap-cut-dot {
 width: 100%;
+min-height: 18px;
 aspect-ratio: 4 / 3;
 flex-shrink: 0;
 background: var(--box-bg);
@@ -1873,6 +1891,7 @@ opacity: 0;
 pointer-events: none;
 transition: opacity 0.2s ease;
 padding: 14px;
+-webkit-backdrop-filter: blur(2px);
 backdrop-filter: blur(2px);
 }
 
@@ -4138,12 +4157,24 @@ updateContiFontSizeButtonState();
 
 };
 
+function isVirtualKeyboardOpen() {
+if (!window.visualViewport) return false;
+const activeEl = document.activeElement;
+const isEditable = Boolean(activeEl && (activeEl.tagName === 'TEXTAREA' || activeEl.tagName === 'INPUT'));
+return isEditable && (window.innerHeight - window.visualViewport.height > 120);
+}
+
 function resetUnintendedHorizontalScroll() {
+const keepVertical = isVirtualKeyboardOpen();
+if (keepVertical) {
+if (window.scrollX !== 0) window.scrollTo(0, window.scrollY);
+} else {
 if (window.scrollX !== 0 || window.scrollY !== 0) window.scrollTo(0, 0);
-if (document.documentElement.scrollLeft !== 0) document.documentElement.scrollLeft = 0;
 if (document.documentElement.scrollTop !== 0) document.documentElement.scrollTop = 0;
-if (document.body.scrollLeft !== 0) document.body.scrollLeft = 0;
 if (document.body.scrollTop !== 0) document.body.scrollTop = 0;
+}
+if (document.documentElement.scrollLeft !== 0) document.documentElement.scrollLeft = 0;
+if (document.body.scrollLeft !== 0) document.body.scrollLeft = 0;
 if (pagesViewport) {
 if (pagesViewport.scrollLeft !== 0) pagesViewport.scrollLeft = 0;
 if (pagesViewport.scrollTop !== 0) pagesViewport.scrollTop = 0;
@@ -4157,6 +4188,18 @@ window.addEventListener('scroll', resetUnintendedHorizontalScroll, { passive: tr
 if (pagesViewport) {
 pagesViewport.addEventListener('scroll', resetUnintendedHorizontalScroll, { passive: true });
 }
+
+(function initLegacyViewportHeightFallback() {
+const supportsDvh = typeof CSS !== 'undefined' && typeof CSS.supports === 'function' && CSS.supports('height', '100dvh');
+if (supportsDvh) return;
+const syncVh = () => {
+if (isVirtualKeyboardOpen()) return;
+document.documentElement.style.setProperty('--app-height', `${window.innerHeight}px`);
+};
+syncVh();
+window.addEventListener('resize', syncVh);
+window.addEventListener('orientationchange', () => setTimeout(syncVh, 150));
+})();
 
 function applyQuestionFontStep(stepIndex) {
 const idx = Number.isInteger(stepIndex)
@@ -5768,6 +5811,9 @@ const expectedVal = val.slice(0, replaceStart) + MIDLINE_ELLIPSIS + val.slice(en
 
 isReplacing = true;
 let usedExec = false;
+let innerInputFired = false;
+const onInnerInput = () => { innerInputFired = true; };
+target.addEventListener('input', onInnerInput);
 try {
 target.setSelectionRange(replaceStart, end);
 if (typeof document.execCommand === 'function') {
@@ -5776,11 +5822,16 @@ usedExec = document.execCommand('insertText', false, MIDLINE_ELLIPSIS) && target
 } catch (err) {
 usedExec = false;
 } finally {
+target.removeEventListener('input', onInnerInput);
 isReplacing = false;
 }
 
 if (usedExec) {
-if (origEvent && origEvent.type === 'input') origEvent.stopImmediatePropagation();
+if (innerInputFired && origEvent && origEvent.type === 'input') {
+origEvent.stopImmediatePropagation();
+} else if (!innerInputFired && origEvent && origEvent.type === 'compositionend') {
+target.dispatchEvent(new Event('input', { bubbles: true }));
+}
 return;
 }
 
@@ -6352,6 +6403,7 @@ let currentRoomNumber = '';
 let currentPassword = '';
 let currentRoomHash = '';
 let currentCryptoKey = null;
+let peerNeedsFallbackCipher = false;
 
 let peerInstance = null;
 let peerConnectionsMap = new Map();
@@ -6564,7 +6616,7 @@ const keyObj = cryptoKeyObj || currentCryptoKey;
 if (!keyObj) return null;
 const iv = getRandomBytes(12);
 
-if (keyObj.subtleKey && window.crypto && window.crypto.subtle) {
+if (!peerNeedsFallbackCipher && keyObj.subtleKey && window.crypto && window.crypto.subtle) {
 try {
 const encryptedBuf = await window.crypto.subtle.encrypt({ name: 'AES-GCM', iv }, keyObj.subtleKey, uint8Data);
 const encryptedBytes = new Uint8Array(encryptedBuf);
@@ -6609,6 +6661,7 @@ tagInput.set(iv, currentCryptoKey.fallbackKeyBytes.length);
 tagInput.set(plain, currentCryptoKey.fallbackKeyBytes.length + iv.length);
 const expectedTag = pureJsSha256Bytes(tagInput).slice(0, 8);
 for (let i = 0; i < 8; i++) if (tag[i] !== expectedTag[i]) return null;
+peerNeedsFallbackCipher = true;
 return plain;
 } catch (e) { return null; }
 }
@@ -8014,6 +8067,7 @@ currentRoomNumber = nextRoom;
 currentPassword = nextPw;
 currentRoomHash = nextHash;
 currentCryptoKey = nextKey;
+peerNeedsFallbackCipher = false;
 lastReceivedMsgHash = '';
 
 const roomDisp = document.getElementById('sync-room-display');
@@ -9072,6 +9126,33 @@ var MIRROR_PROPS = [
 
 var activeTa = null;
 var rafId = null;
+var isTouchCapable = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+var caretPollTimer = null;
+var lastCaretStateKey = '';
+
+function stopCaretPoll() {
+if (caretPollTimer) {
+clearInterval(caretPollTimer);
+caretPollTimer = null;
+}
+lastCaretStateKey = '';
+}
+
+function startCaretPoll() {
+if (!isTouchCapable || caretPollTimer) return;
+caretPollTimer = setInterval(function() {
+if (!activeTa || document.activeElement !== activeTa || !document.body.contains(activeTa)) {
+stopCaretPoll();
+hideCaret();
+return;
+}
+var stateKey = activeTa.selectionStart + ':' + activeTa.selectionEnd + ':' + activeTa.scrollTop + ':' + activeTa.scrollLeft + ':' + activeTa.value.length;
+if (stateKey !== lastCaretStateKey) {
+lastCaretStateKey = stateKey;
+scheduleCaretUpdate();
+}
+}, 120);
+}
 
 function isTargetTextarea(el) {
 return !!(el && el.tagName === 'TEXTAREA' && !el.readOnly && el.classList && (
@@ -9179,10 +9260,13 @@ window.__updateStaticCaret = scheduleCaretUpdate;
 document.addEventListener('focusin', function(e) {
 if (isTargetTextarea(e.target)) {
 activeTa = e.target;
+lastCaretStateKey = '';
+startCaretPoll();
 scheduleCaretUpdate();
 } else {
 if (activeTa) activeTa.classList.remove('is-selecting');
 activeTa = null;
+stopCaretPoll();
 hideCaret();
 }
 });
@@ -9190,6 +9274,7 @@ hideCaret();
 document.addEventListener('focusout', function() {
 if (activeTa) activeTa.classList.remove('is-selecting');
 activeTa = null;
+stopCaretPoll();
 hideCaret();
 });
 
@@ -9197,6 +9282,9 @@ hideCaret();
 document.addEventListener(ev, function(e) {
 if (activeTa && (e.target === activeTa || ev === 'mouseup' || ev === 'touchend')) {
 scheduleCaretUpdate();
+if (ev === 'touchend') {
+setTimeout(scheduleCaretUpdate, 60);
+}
 }
 }, true);
 });
@@ -9222,11 +9310,13 @@ if (activeTa) scheduleCaretUpdate();
 });
 
 if (window.visualViewport) {
-window.visualViewport.addEventListener('resize', function() {
+var onViewportChange = function() {
 if (activeTa && document.activeElement === activeTa) {
 scheduleCaretUpdate();
 }
-});
+};
+window.visualViewport.addEventListener('resize', onViewportChange);
+window.visualViewport.addEventListener('scroll', onViewportChange);
 }
 })();
 
