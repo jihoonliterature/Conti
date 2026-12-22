@@ -95,6 +95,7 @@ width: 100%;
 height: 100vh;
 height: 100dvh;
 overflow: hidden;
+overflow: clip;
 -webkit-text-size-adjust: 100%;
 }
 
@@ -288,21 +289,26 @@ transition: background-color 0.3s, border-color 0.3s;
 }
 
 .header-tools {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  margin-left: auto;
+display: flex;
+align-items: center;
+gap: 6px;
+min-width: 0;
+margin-left: auto;
 }
 
-.conti-only-tools {
-  display: none;
-  align-items: center;
-  gap: 6px;
+.conti-only-tools,
+.question-only-tools {
+display: none;
+align-items: center;
+gap: 6px;
 }
 
 body.is-page-7 .conti-only-tools {
-  display: flex;
+display: flex;
+}
+
+body.is-question-page .question-only-tools {
+display: flex;
 }
 
 .btn-icon.conti-back-btn {
@@ -315,7 +321,7 @@ display: flex;
 
 body.is-page-0 #home-btn,
 body.is-page-0 #folders-btn {
-  display: none;
+display: none;
 }
 
 /* PAGE 0: 폴더 목록 전용 스타일 */
@@ -532,6 +538,7 @@ position: relative;
 width: 100%;
 min-height: 0;
 overflow: hidden;
+overflow: clip;
 }
 
 .q-page {
@@ -542,11 +549,13 @@ height: 100%;
 display: flex;
 flex-direction: column;
 align-items: center;
+overflow-x: hidden;
 overflow-y: auto;
+scrollbar-gutter: stable both-edges;
 -webkit-overflow-scrolling: touch;
 padding: 36px 28px 0;
 background-color: var(--conti-bg);
-transition: transform 0.52s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.42s ease, background-color 0.3s ease;
+transition: transform 0.52s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.42s ease, visibility 0s linear 0.52s, background-color 0.3s ease;
 will-change: transform, opacity;
 }
 
@@ -564,19 +573,24 @@ flex-shrink: 0;
 padding: 0;
 align-items: stretch;
 overflow: hidden;
+overflow: clip;
+scrollbar-gutter: auto;
 user-select: none;
 }
 
 .q-page.is-active {
 transform: translate3d(0, 0, 0);
 opacity: 1;
+visibility: visible;
 pointer-events: auto;
 z-index: 2;
+transition: transform 0.52s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.42s ease, visibility 0s linear 0s, background-color 0.3s ease;
 }
 
 .q-page.is-prev {
 transform: translate3d(-100%, 0, 0);
 opacity: 0;
+visibility: hidden;
 pointer-events: none;
 z-index: 1;
 }
@@ -584,6 +598,7 @@ z-index: 1;
 .q-page.is-next {
 transform: translate3d(100%, 0, 0);
 opacity: 0;
+visibility: hidden;
 pointer-events: none;
 z-index: 1;
 }
@@ -820,7 +835,7 @@ border-radius: 8px;
 padding: 18px 22px;
 box-shadow: 0 10px 28px rgba(0, 0, 0, 0.14);
 font-family: var(--font-serif);
-font-size: 0.9rem;
+font-size: calc(0.9rem * var(--q-font-scale, 1));
 line-height: 1.85;
 text-align: left;
 white-space: pre-wrap;
@@ -854,9 +869,12 @@ transform: translateX(-50%) translateY(0);
 .answer-box-wrap {
 position: relative;
 width: 100%;
+display: flex;
+flex-direction: column;
 border: 1.5px solid var(--border-dark);
 border-radius: 5px;
 background-color: var(--box-bg);
+overflow-x: hidden;
 overflow-y: auto;
 transition: border-color 0.2s, box-shadow 0.2s, background-color 0.3s;
 cursor: text;
@@ -874,12 +892,21 @@ min-height: 380px;
 
 .answer-inner {
 position: relative;
+flex: 1 0 auto;
 min-height: 100%;
 width: 100%;
+display: flex;
+flex-direction: column;
+}
+
+.answer-box-wrap[data-empty="false"] {
+overflow: hidden;
 }
 
 .answer-box-wrap[data-empty="false"] .answer-inner {
+flex: 1 1 auto;
 height: 100%;
+min-height: 0;
 }
 
 .answer-guide-layer {
@@ -887,7 +914,7 @@ position: relative;
 z-index: 1;
 padding: 20px 22px;
 font-family: var(--font-serif);
-font-size: 10.6pt;
+font-size: calc(10.6pt * var(--q-font-scale, 1));
 line-height: 1.85;
 color: var(--guide-text-color);
 white-space: pre-wrap;
@@ -913,7 +940,7 @@ resize: none;
 background: transparent;
 color: var(--text-color);
 font-family: var(--font-serif);
-font-size: 11.2pt;
+font-size: calc(11.2pt * var(--q-font-scale, 1));
 line-height: 1.85;
 white-space: pre-wrap;
 word-break: break-all;
@@ -924,9 +951,15 @@ overflow: hidden;
 .answer-box-wrap[data-empty="false"] .answer-textarea {
 position: relative;
 inset: auto;
+flex: 1 1 auto;
 height: 100%;
-min-height: 100%;
+min-height: 0;
+overflow-x: hidden;
 overflow-y: auto;
+}
+
+.page2-box-wrap[data-empty="false"] .answer-textarea {
+min-height: 376px;
 }
 
 /* =========================
@@ -1123,7 +1156,7 @@ color: var(--orange-btn-text);
 }
 
 .summary-content {
-font-size: 0.98rem;
+font-size: calc(0.98rem * var(--q-font-scale, 1));
 line-height: 1.85;
 color: var(--text-color);
 white-space: pre-wrap;
@@ -1345,6 +1378,7 @@ position: relative;
 flex-shrink: 0;
 transition: background-color 0.3s, border-color 0.3s;
 overflow: hidden;
+overflow: clip;
 margin: auto 0;
 }
 
@@ -1417,6 +1451,7 @@ width: 100%;
 }
 
 .flowchart-item {
+position: relative;
 display: flex;
 align-items: flex-start;
 gap: 10px;
@@ -1700,6 +1735,8 @@ background: transparent;
 white-space: pre-wrap;
 word-break: break-all;
 overflow: hidden;
+user-select: text;
+-webkit-user-select: text;
 -webkit-appearance: none;
 word-spacing: normal;
 letter-spacing: normal;
@@ -1869,6 +1906,7 @@ align-items: center;
 }
 
 .sync-modal-body {
+position: relative;
 padding: 16px;
 max-height: 70vh;
 overflow-y: auto;
@@ -2004,6 +2042,48 @@ transform: translateX(-50%) translateY(0);
 #pages-container::-webkit-scrollbar-thumb { background: var(--border-dark); border-radius: 7px; border: 3px solid var(--header-bg); cursor: pointer; }
 #pages-container::-webkit-scrollbar-thumb:hover { background: var(--accent-color); }
 
+/* 안 깜빡이는 가짜 입력 커서 (iOS 스타일) */
+.answer-textarea:not([readonly]),
+.flowchart-input:not([readonly]),
+.editor-area:not([readonly]),
+.margin-editor:not([readonly]),
+.modal-textarea:not([readonly]) {
+caret-color: transparent;
+}
+
+.answer-textarea:not([readonly]).is-selecting,
+.flowchart-input:not([readonly]).is-selecting,
+.editor-area:not([readonly]).is-selecting,
+.margin-editor:not([readonly]).is-selecting,
+.modal-textarea:not([readonly]).is-selecting {
+caret-color: #007aff;
+}
+
+[data-theme="dark"] .answer-textarea:not([readonly]).is-selecting,
+[data-theme="dark"] .flowchart-input:not([readonly]).is-selecting,
+[data-theme="dark"] .editor-area:not([readonly]).is-selecting,
+[data-theme="dark"] .margin-editor:not([readonly]).is-selecting,
+[data-theme="dark"] .modal-textarea:not([readonly]).is-selecting {
+caret-color: #429bff;
+}
+
+.fake-caret {
+position: absolute;
+top: 0;
+left: 0;
+width: 2px;
+border-radius: 999px;
+background-color: #007aff;
+pointer-events: none;
+z-index: 10;
+display: none;
+will-change: transform;
+}
+
+[data-theme="dark"] .fake-caret {
+background-color: #429bff;
+}
+
 /* =========================
 모바일 화면 대응
 ========================= */
@@ -2014,7 +2094,8 @@ min-height: 48px;
 }
 
 .header-tools,
-.conti-only-tools {
+.conti-only-tools,
+.question-only-tools {
 gap: 2px;
 }
 
@@ -2073,7 +2154,7 @@ padding: 0 10px;
 .answer-guide-layer,
 .answer-textarea {
 padding: 14px 15px;
-font-size: 15px;
+font-size: calc(15px * var(--q-font-scale, 1));
 line-height: 1.75;
 }
 
@@ -2083,7 +2164,7 @@ height: 240px;
 
 .title-memo-popover {
 padding: 14px 16px;
-font-size: 0.84rem;
+font-size: calc(0.84rem * var(--q-font-scale, 1));
 line-height: 1.7;
 }
 
@@ -2116,18 +2197,19 @@ body:not(.mobile-a4-mode) #pages-container {
 padding: 10px 12px 24px;
 gap: 12px;
 scroll-snap-type: x mandatory;
-align-items: stretch;
+align-items: flex-start;
 }
 
 body:not(.mobile-a4-mode) .page-sheet {
 min-width: calc(100vw - 24px);
 width: calc(100vw - 24px);
 height: auto;
+min-height: calc(100vh - 115px);
 min-height: calc(100dvh - 115px);
 padding: 12px 12px 18px;
 margin: 0;
 scroll-snap-align: center;
-overflow-y: visible;
+overflow: visible;
 }
 
 body:not(.mobile-a4-mode) .page-sheet.global-memo-sheet {
@@ -2252,6 +2334,14 @@ body.mobile-a4-mode .page-sheet,
 body.mobile-a4-mode .main-divider-container {
 zoom: 0.44;
 }
+
+body.mobile-a4-mode .fake-caret {
+width: 4px;
+}
+
+body.mobile-a4-mode .flowchart-drag-ghost {
+zoom: 0.44;
+}
 }
 
 @media screen {
@@ -2267,6 +2357,14 @@ size: A4 portrait;
 margin: 0;
 }
 
+:root, [data-theme="dark"] {
+--text-color: #000000 !important;
+--border-dark: #444444 !important;
+--card-bg: #ffffff !important;
+--box-bg: #ffffff !important;
+--margin-text-color: #666666 !important;
+}
+
 body {
 background: #fff !important;
 color: #000 !important;
@@ -2276,7 +2374,7 @@ height: auto !important;
 overflow: visible !important;
 }
 
-#sync-panel, .app-header, #pages-viewport, .modal-overlay, #custom-tooltip, .toast-message {
+#sync-panel, .app-header, #pages-viewport, .modal-overlay, #custom-tooltip, .toast-message, .fake-caret {
 display: none !important;
 }
 
@@ -2295,12 +2393,31 @@ width: 210mm;
 height: 297mm;
 padding: 40mm 58mm 48mm 58mm;
 background: #fff;
+color: #000 !important;
 border: none;
 box-shadow: none;
 display: flex;
 flex-direction: column;
 box-sizing: border-box;
 position: relative;
+}
+
+.print-sheet:last-child {
+page-break-after: auto;
+break-after: auto;
+}
+
+.print-sheet.print-flowchart-sheet {
+height: auto;
+min-height: 297mm;
+}
+
+.print-sheet .editor-area {
+color: #000 !important;
+}
+
+.print-sheet .cut-box {
+border-color: #444 !important;
 }
 
 div.editor-base {
@@ -2417,6 +2534,17 @@ width: 100%;
 <polyline points="9 22 9 12 15 12 15 22"></polyline>
 </svg>
 </button>
+
+<!-- 1.5~6페이지(질문) 전용 도구 -->
+<div class="question-only-tools">
+<button type="button" class="btn-icon" id="question-font-size-btn" title="질문 글자 크기 변경">
+<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+<polyline points="4 7 4 4 20 4 20 7"></polyline>
+<line x1="9" y1="20" x2="15" y2="20"></line>
+<line x1="12" y1="4" x2="12" y2="20"></line>
+</svg>
+</button>
+</div>
 
 <!-- 7페이지(스토리보드) 전용 도구 -->
 <div class="conti-only-tools">
@@ -2926,7 +3054,7 @@ guide: `단일 모티프 플롯은 하나의 모티프가 서사의 시작부터
 (인용)
 작품의 모티프는 작품에 표현된 테마를 통해서만 엿볼 수 있는 것으로서, 작가의 은밀한 문제라고도 할 수 있다. 작가 쪽에서 말하면, 쓰려고 하는 것, 즉 모티프를 반성하여 의식에까지 끌어내 왔을 때에 소설의 테마가 되는 것이다
 -가와바타 야스나리, 「모티프와 테마』, 『소설의 구성』,
-건국대학교출판부, 2000, 51쪽. 
+건국대학교출판부, 2000, 51쪽.
 
 창작자가 집필에 착수하는 것은 어떤 작품을 쓰겠다는 내적 충동이나 의지의 발동에 따른 것이다. 모티프는 작가로 하여금 어떤 작품을 쓰겠다는 생각을 갖도록 상상력을 자극한 원천요소다. 이는 작가의 오랜 모색과 숙고, 그리고 반성 끝에 얻어지기도 하지만 찰나의 순간에 섬광처럼 작가에게 찾아오기도 한다.
 한편, 예술작품을 객관적으로 분석하는 데 주력한 러시아 형식주의자들은 모티프가 더는 분해할 수 없는 가장 작은 이야기의 단위가 되는 테마"라고 말한다. 이러한 관점에 동의하더라도 모티프는 이야기의 핵이라고 할 수 있다.
@@ -2983,7 +3111,7 @@ guide: `단일 모티프 플롯은 하나의 모티프가 서사의 시작부터
 label: '도주와 추적 플롯',
 dark: true,
 guide: `도주와 추적 플롯은 쫓는 자와 쫓기는 자의 대결이 전체 서사를 끌어나가는 방법론으로, 픽션에서 가장 많이 사용된다. 이 범주에 완전히 속하지 않는 유형의 영화나 드라마도 도주와 추적 플롯의 기본 요소를 얼마간 이용한다.
-도주와 추적 플롯은 인류 역사와 함께 발전해온 서사전개 형식이자 방법론이다. 그 기원은 사냥과 전쟁에서 찾을 수 있다. 사냥은 잡느냐 못 잡느냐, 먹느냐 굶느냐가 걸린 일이다. 전쟁은 쫓고 쫓기는, 죽느냐 죽이느냐가 걸린 일이다. 결국, 사냥과 전쟁은 인간의 생명이 걸린 원형적 생존게임이다. 그리고 예술은 생활양식의 반영이며 연장이다. 예술이 반영하고 있는 것은 인간의 생존 조건만이 아니다. 인간의 기쁨과 두려움, 꿈과 욕망에 대한 표현 욕구가 예술로 발전되었다. 즉, 예술 속에는 생존을 위한 치열한 고투와 생을 지탱해주는 오락적 요소가 함께 깃들어 있다. 
+도주와 추적 플롯은 인류 역사와 함께 발전해온 서사전개 형식이자 방법론이다. 그 기원은 사냥과 전쟁에서 찾을 수 있다. 사냥은 잡느냐 못 잡느냐, 먹느냐 굶느냐가 걸린 일이다. 전쟁은 쫓고 쫓기는, 죽느냐 죽이느냐가 걸린 일이다. 결국, 사냥과 전쟁은 인간의 생명이 걸린 원형적 생존게임이다. 그리고 예술은 생활양식의 반영이며 연장이다. 예술이 반영하고 있는 것은 인간의 생존 조건만이 아니다. 인간의 기쁨과 두려움, 꿈과 욕망에 대한 표현 욕구가 예술로 발전되었다. 즉, 예술 속에는 생존을 위한 치열한 고투와 생을 지탱해주는 오락적 요소가 함께 깃들어 있다.
 스토리텔링은 인간의 본능이다. 인류의 가장 오래된 이야기는 바위에 새겨져 있다. 암각화의 주제는 대부분 사냥과 전쟁이다. 이는 생존을 위한 기억 저장행위로, 고대인들에게 기억하는 정보의 양은 생존 가능성과 직결되었다. 어디로 가야 사냥감이 있고 과실이 있는지 잊지 말아야 했다. 사막과 초원에서 혼자 고립되지 않으려면 방향도 잃지 말아야 한다. 예를 들어 북극성은 변치 않는 밤의 안내인이었다. 북극성을 기억하고 찾아내는 사람은 집으로 돌아올 수 있고, 찾지 못하는 사람은 돌아올 수 없다. 그래서 세계의 모든 민족은 북극성에 관한 이야기를 가지고 있다.
 살기 위해서는 많은 정보가 필수다. 그 정보를 기록하는 방법은 바위에 새기는 것이었다. 그러나 바위에 얼마나 많은 것을 새길 수 있겠는가? 그리고 바위로부터 멀리 떠났을 때 필요한 정보는 어떻게 불러내서 사용할 수 있겠는가? 바위를 들고 다니며 볼 수는 없지 않은가. 머릿속에 저장하는 것이 가장 편리하겠지만 기억은 끊임없이 휘발된다. 늘 도주하는 기억을 붙들어두기 위한 인간의 필사적인 노력의 과정에서 탄생한 것이 스토리텔링이다.
 북극성을 기억하기 위한 그리스인들의 스토리텔링은 그리스• 로마 신화로 남았다. 그리스• 로마 신화에서 북극성은 작은 곰자리에 속한다. 제우스는 바람둥이였다. 제우스가 헤라 몰래 다른 여자를 사랑하여 아이를 낳았다. 화가 난 헤라는 제우스가 사랑한 여인을 곰으로 만들어 버렸다. 아이는 자라서 청년이 되었고, 숲으로 사냥을 나갔다. 커다란 곰을 발견한 아이는 그 곰이 자신의 엄마인지도 모르고 활을 겨누었다. 하늘에서 이 장면을 내려다보고 있던 제우스는 자신의 아들이 제 어미에게 활을 쏘려는 순간 둘을 하늘로 불러 올려 별로 만들었다. 그래서 엄마 는 큰곰자리, 아들은 작은곰자리가 되었다. 이것이 그리스와 로마의 신화에 나오는 곰자리 스토리텔링이다. 작은곰자리인 북극성은 지구의 자전축에 위치해 있기 때문에 언제나 같은 자리에 있다. 다양한 민족들은 정보의 저장 방식으로 스토리텔링을 활용하여 생존해 왔다.
@@ -2996,7 +3124,7 @@ guide: `도주와 추적 플롯은 쫓는 자와 쫓기는 자의 대결이 전�
 도주와 추적의 플롯이 강력한 힘을 갖는 이유는 늘 생명과 생존을 담보하기 때문이다. 계획대로 되지 않으면 죽게 되거나 그에 상응하는 형벌을 받아야 한다. 그래서 이 서사는 자기 전부를 걸어야 하는, 판돈이 큰 게임이다. 도박은 위험이 클수록 희열도 크다. 아니, 위험이 적으면 진정한 도박이라고 말할 수 없다. 한 달에 10억을 버는 사람이 하루 아침에 1억을 잃는 것은 도박이 아니다. 그 사람의 생에 큰 영향을 미치지 못하기 때문이다. 하지만 한 달에 백만 원을 버는 이가 하룻밤에 천만 원을 잃으면 그 사람의 삶은 파국으로 치닫는다. 도주와 추적의 플롯 역시 위험이 클수록 독자나 관객의 희열이 커진다. 도주의 실패가 주인공의 인생에 커다란 영향을 미치지 않는다면 흥미는 반감될 것이다.
 미국 FOX사의 드라마 《프리즌 브레이크》에서 주인공 마이클 스코필드(웬트워스 밀러)는 친형 링컨 버로우스(도미닉 퍼셀)를 감옥에서 구출해야 한다. 만약 자신의 작전이 실패한다면 형은 죽는다. 판돈이 아주 큰 게임이다. 시드니 루멧 감독의 영화 《허공에의 질주》에서도 마찬가지다. 반전 시위를 하며 테러를 저질렀다는 이유로 지명 수배 중인 주인공은 경찰에게 붙잡히면 15년 이상 감옥에 갇혀야 한다. 레마르크의 장편소설 『개선문」 의 주인공도 잡히면 나치 수용소로 가야 한다.
 위의 작품 속에서 주인공들이 처한 상황은 모두 제각각이지만, 실패에 따른 결과는 하나같이 치명적이다. 이러한 치명성이 도주와 추적 플롯의 긴장감을 보장해 준다.
-그 외에도 도주와 추적 플롯의 긴장감을 효과적으로 끌어내기 위한 필수적인 요건들이 있다. 
+그 외에도 도주와 추적 플롯의 긴장감을 효과적으로 끌어내기 위한 필수적인 요건들이 있다.
 첫 번째, 위험과 항상 근접해 있어야 한다. 위험이 시공간적으로 멀리 있어서는 안 된다. 위험은 항상 지금 이 순간, 지척에 놓여 있어야 한다. 그래서 단 한 순간이라도 주의를 소홀히 할 수 없어야 한다. 위험이 멀면 긴장감 역시 곁을 떠난다. 술래잡기가 아슬아슬한 거리감의 게임이라는 것을 잊어서는 안 된다.
 두 번째, 예상되는 상황과 예상 밖의 상황이 모두 전개되어야 한다. 모든 사건이 예상 밖의 상황이면 독자와 관객이 서사를 따라가기 어렵다. 독자와 관객도 게임에 참여해야 하므로 일정 부분 독자가 예상할 수 있는 진로를 따라야 한다. 그렇다고 예측 가능한 상황으로만 이끌어도 안 된다. 두 상황을 적절히 병치시켜 나가야만 독자의 긴장감을 유지할 수 있다. 여기서는 독자의 예상이 맞고 다음에는 맞지 않는 상황이 이어져야 한다. 기대하게 만들면서 기대를 넘어서는 상황이 나타날 때 독자는 작품에 매료된다.
 세 번째, 적대적 갈등과 비적대적 갈등이 공존해야 한다. 적대적 갈등만 있다면 단조로운 선악이나 흑백 논리를 벗어날 수 없다. 비적대적 갈등 즉 아군끼리의 갈등도 있어야 한다. 이는 적과의 갈등이 지닌 단순성을 보완하는 동시에 적대적 갈등을 증폭시킨다. 영화 『허공에의 질주」에서는 아들을 남겨두고 갈 것인가 말 것인가를 두고 남편과 아내, 아들, 이 3자 간의 갈등이 생긴다. 그것 때문에 위험한 상황으로 발전될 가능성이 열린다.
@@ -3104,7 +3232,7 @@ guide: `배신과 헌신의 플롯은 동물적인 본능에서 비롯된 배신
 - 할레드 호세이니, "연을 쫓는 아이』, 열림원, 2008, 160-161쪽.
 
 아미르의 배신은 하산에게 치명적이었다. 그러나 하산의 대응은 헌신이다. 격렬한 대조다. 아미르에게 배신당한 하산은 아버지와 함께 집을 떠나야만 했고, 비참한 죽음을 당한다.
-서사의 절정은 사건의 크기가 아니라 인물의 마음에서 차지하는 무게감에 의해서 결정된다. 인물의 감정선이 정점에 달하고, 그것이 전체 서사에 미치는 파급이 가장 큰 지점이 절정이라고 할 수 있다. 
+서사의 절정은 사건의 크기가 아니라 인물의 마음에서 차지하는 무게감에 의해서 결정된다. 인물의 감정선이 정점에 달하고, 그것이 전체 서사에 미치는 파급이 가장 큰 지점이 절정이라고 할 수 있다.
 바바는 도둑질을 시인한 하산에게 “널 용서한다.”고 말한다.
 "도둑질은 용서할 수 없는 죄이자 모든 죄의 공통분모"라고 가르쳤던 바바가 하산을 용서하자 아미르는 경악한다. 그러나 정작 하산과 그의 아버지 알리는 그 용서를 받아들이지 않는다.
 "우리는 떠날 겁니다. 주인님." 바바는 그들에게 "그러지 말라니까. 내 말 안 들려? 그러지 마!"라고 소리치며 떠나지말라 간청한다. 그러나 그들의 결심은 단호하다.
@@ -3135,7 +3263,7 @@ guide: `버림과 도전의 플롯은 주인공이 어떤 대상을 찾아가는
 버림과 도전 플롯의 구조
 버림과 도전의 플롯에 등장하는 주요 인물은 이상을 획득하고자 하는 욕망이 대단히 강하다. 이상을 추구하는 과정에서 주인공은 자신이 가진 모든 것을 버린다. 심지어 목숨마저 거리낌 없이 내건 채 도전을 할 만큼 강인한 의지를 지니고 있다. 이런 인물은 영웅적이거나 혹은 도전을 통해서 영웅적인 면모를 획득할 수 있다. 그래서 버림과 도전 서사는 이상에 대해 강한 욕망을 지닌 주인공이 목숨을 내걸거나 그에 상응하는 모든 것을 버릴 만큼 강한 의지로 도전에 나서, 원래의 영웅적인 면모를 드러내거나 도전하는 과정에서 영웅적인 면모를 획득하는 서사라고 할 수 있다.
 이 서사의 공간적 배경은 모순이 큰 사회라고 말할 수 있다. 주인공이 처한 현실과 이상 간의 거리가 매우 동떨어져 있기 때문에 주인공은 수긍할 수 없는 현실을 거부하고 이상을 획득하기 위해 도전한다. 이 과정 속에서 현실적 자아와 이성적 자아가 충돌하게 된다. 그래서 현실과 이상 간의 거리가 멀면 멀수록 버림과 도전의 서사의 긴장감은 높아진다. 그리고 독자에게 주는 파급도 더욱 커진다.
-버림과 도전 서사의 대부분은 이상적 자아를 추구해가는 과정 에 할애된다. 고통스러운 도전을 이어가면서 주인공은 인생의 가치에 대해서 끝없이 고민한다. 자신이 현실에서 팽개쳐버린 것이 더 가치 있는지 혹은 이상적인 세계에서 쟁취할 것이 더 가치가 있는지 갈등하는 것이다. 더 나아가 도전의 가치와 자기 존재의 가치조차 의문시한다. 이와 같이 내적 갈등의 진폭은 격렬하지만, 외형적으로는 인물의 변화가 의외로 잘 드러나지 않는다. 주인공은 이미 강한 동기를 내면화하여 모든 것을 내건 채 도전에 뛰어들었기 때문이다. 목표를 잃어버리면 모든 것을 잃는다. 포기는 죽음이다, 바로 이것이 버림과 도전 플롯의 인물이 지닌 신조다. 
+버림과 도전 서사의 대부분은 이상적 자아를 추구해가는 과정 에 할애된다. 고통스러운 도전을 이어가면서 주인공은 인생의 가치에 대해서 끝없이 고민한다. 자신이 현실에서 팽개쳐버린 것이 더 가치 있는지 혹은 이상적인 세계에서 쟁취할 것이 더 가치가 있는지 갈등하는 것이다. 더 나아가 도전의 가치와 자기 존재의 가치조차 의문시한다. 이와 같이 내적 갈등의 진폭은 격렬하지만, 외형적으로는 인물의 변화가 의외로 잘 드러나지 않는다. 주인공은 이미 강한 동기를 내면화하여 모든 것을 내건 채 도전에 뛰어들었기 때문이다. 목표를 잃어버리면 모든 것을 잃는다. 포기는 죽음이다, 바로 이것이 버림과 도전 플롯의 인물이 지닌 신조다.
 버림과 도전 플롯 속 인물은 출발지점에서 목적지점으로 향한다. 이는 서사의 시작, 끝과 일치한다. 출발지점에서 주인공은 어떤 동기에 의해서 자신이 가진 모든 것을 버리고 목적지점으로 향한다. 여기서 주인공은 안정과 이상 사이에서 심각하게 갈등하지만 모순적인 현실은 결국 도전이 불가피하다는 사실을 점점 더 확실하게 드러낸다. 목적지점으로 이동하는 동안 주인공은 많은 장애물과 마주친다. 장애물은 목적지점에 가까워질수록 더 강대해지고, 주인공은 혼자 힘으로 극복할 수 없는 상황을 맞는다. 이때 조력자가 등장하여 함께 장애물을 제거하고 도전을 이어나간다. 그리고 최종적인 장애물과 맞닥뜨린 주인공은 극복하거나 좌절을 겪으며 어떤 지점에 도달하게 된다.
 결말은 주인공이 도착한 지점의 성격에 따라 세 가지로 나눌 수 있다. 첫 번째는 주인공이 출발지점으로 회귀한 결말, 두 번째는 주인공이 예외적으로 목적지점에 이르고 이상에 도달하는 결말, 세 번째는 애초에 고려하지 않았던 아예 다른 제3의 지점에 도달하고 그곳에 정착하는 결말이다. 주인공이 제3의 지점에 떨어진 경우, 주인공은 모든 것을 버리고 떠나온 출발지점보다 더 고통스러운 현실에 처하게 된다.
 주인공이 추구했던 목적지점에 안착하여 목표를 획득하는것 은 시련의 강도가 아무리 대단하더라도 실현되기 어렵다. 이상은 우리가 사고할 수 있는 범위 안에서 가장 완전하다고 여겨지는 상태를 말한다. 이를 획득하겠다는 도전은 당연히 달성의 가능성이 불투명하고 희박하다. 반면, 주인공이 버린 것은 매우 명확하고 현실적이며 구체적이다. 이렇게 가시적인 것을 모두 버리고 추상적이며 쟁취 가능성이 희박한 것을 추구하는 주인공은 내면의 갈등과 외부의 방해를 끊임없이 겪는다. 이러한 고민, 갈등, 시련, 좌절, 성취의 서사가 버림과 도전의 서사라고 할 수 있다.
@@ -3168,11 +3296,11 @@ guide: `버림과 도전의 플롯은 주인공이 어떤 대상을 찾아가는
 {
 label: '비루와 숭고 플롯',
 dark: true,
-guide: `비루와 숭고 플롯은 비극 속에서 숭고한 희망을 발견하는 서사 유형이다. 처참하고 비루한 상황 속에서 명징하게 드러나는 삶의 비극을 보여줌으로써 인생의 본질과 세상의 질서가 어떻게 작동하는지를 드러낸다. 그리고 '산다는 것은 어떤 것인가?, 우리는 어떤 세상에 살고 있는가? , '나는 누구인가? 처럼 존재에 대한 본질적인 질문을 던지기 위한 형식이다. 
+guide: `비루와 숭고 플롯은 비극 속에서 숭고한 희망을 발견하는 서사 유형이다. 처참하고 비루한 상황 속에서 명징하게 드러나는 삶의 비극을 보여줌으로써 인생의 본질과 세상의 질서가 어떻게 작동하는지를 드러낸다. 그리고 '산다는 것은 어떤 것인가?, 우리는 어떤 세상에 살고 있는가? , '나는 누구인가? 처럼 존재에 대한 본질적인 질문을 던지기 위한 형식이다.
 인도를 여행한 많은 사람은 깊은 충격을 받는다. 특히 갠지스 강에서 며칠을 보낸 사람들은 더욱 그렇다. 강가의 노천 화장터에선 24시간 주검을 태우는 불꽃이 솟아오른다. 그 곁에는 죽음이 임박한 사람들이 신성한 갠지스 강물에 주검을 씻고 불태워질 날을 기다리고 있다. 천에 싸인 주검들은 '오염된' 갠지스 강에 푹 담가졌다가 화목 사이에 올려진다. 앞사람을 태우고 남은 장작이 불쏘시개가 되어 그를 태운다. 그렇게 스무 구의 주검이 동시에 불타는 사이로 노인과 어른, 개와 소, 그리고 어린 아이들이 아무렇지도 않게 오간다. 시체를 담갔다 꺼낸 지 1분도 지나지 않아 바로 그 자리에 들어가 온몸을 담근 채 세수하고, 그 물을 입에 가득 머금었다가 뿜어내며 가글하는 사람도 있다. 바로 이런 인도가, 갠지스 강가의 풍경이 보여주는 서사가 비루와 숭고다. 산다는 것은 무엇인가?
 
 숭고(hypsous)라는 말은 그리스어에서 유래한 개념으로, '격정적으로 솟아오르는 영혼의 고양이란 의미를 지니고 있다. 그래서 숭고는 카타르시스나 영감, 신성과 같은 어휘와 관련을 맺고 있다. 중세 유럽에서는 숭고라는 개념이 두 가지 미학적인 용어로 사용되었다. 하나는 인간의 마음을 사로잡아서 비교할 수 없이 위대한 존재로 향하게 만드는 것. 다른 하나는 인간의 능력을 넘어서는 거대한 힘, 어떤 형식으로도 담아낼 수 없는 초질서 등을 가리킨다.
-독일의 계몽주의 철학자 칸트는 숭고의 개념을 미(*)와 구별하여 설명했다. 저서 『미와 숭고』에 따르면, 미는 인간을 매혹시키고 숭고는 인간을 감동시킨다. 즉, 미가 아름다운 질서들을 통해서 인간을 매혹시키는 거라면 숭고는 미학적 형식의 체계를 넘어 더욱 본질적인 존재 자체의 문제에 육박하는 형식을 말한다. 이는 숭고가 형식적으로 잘 짜인 미학적 질서의 범주를 초월 하는 곳에 존재한다는 의미다. 그래서 숭고는 플롯 위의 플롯이라고 할 수 있다. 
+독일의 계몽주의 철학자 칸트는 숭고의 개념을 미(*)와 구별하여 설명했다. 저서 『미와 숭고』에 따르면, 미는 인간을 매혹시키고 숭고는 인간을 감동시킨다. 즉, 미가 아름다운 질서들을 통해서 인간을 매혹시키는 거라면 숭고는 미학적 형식의 체계를 넘어 더욱 본질적인 존재 자체의 문제에 육박하는 형식을 말한다. 이는 숭고가 형식적으로 잘 짜인 미학적 질서의 범주를 초월 하는 곳에 존재한다는 의미다. 그래서 숭고는 플롯 위의 플롯이라고 할 수 있다.
 이미 논의한 대로, 플롯은 이야기를 질서화하는, 서사의 보이지 않는, 내적 형식이다. 그래서 작가는 보이지 않는 질서를 통해, 이야기를 재구축하고 담론을 생산한다.
 하지만 플롯 위의 플롯, 미적 형식을 넘어서는 형식, 인간의 본질에 육박하는 본질로서의 숭고는, 단순한 이야기의 재구축만으로 발견할 수 없다. 인간과 삶의 본질은 그리 간단히 모습을 드러내지 않는다. 어제를 살았기 때문에 오늘도 살아가는 것으로는, 관성과 타성에 젖은 상태로는 인생에 관해 아무 말도 할 수 없다. 관성적으로 살아가는 삶을 지연시키고 멈춰 세워, 삶의 내부를 검문하고 인생의 본질을 묻는 과정이 필요하다.
 미하일 바흐찐은 플롯을 "스토리의 전개를 이탈시키고 또는 제동을 걸어 지연시키고 우회시켜나가는 비뚤어진 길"이라고 정의 내렸다. 이는 관성적으로 흘러가는 이야기를 늦추거나 멈춰 세워 순조로운 길에서 벗어나도록 하는 게 플롯이라는 말이다. 그래서 숭고함을 발견하려는 작가는 이야기를 이탈시키거나 제동을 거는 과정을 통해 보이지 않는 질서를 재구축하고 담론을 생산해야 하는 것이다.
@@ -3184,7 +3312,7 @@ guide: `비루와 숭고 플롯은 비극 속에서 숭고한 희망을 발견�
 
 로턴 미스트리의 소설 『적절한 균형』에 등장하는 옴프라카시와 이시바는 인도의 불가촉천민으로, 출생부터 줄곧 불행하다. 그들의 삶에서 비극을 제외한다면 아무것도 남지 않을 만큼 불행하다. 그래도 늘 자신의 삶이 더 나아지리라 믿고 고민하지만 조금도 개선되지 않는다. 오히려 애를 쓰면 쓸수록 상황은 더 악화된다. 불가촉천민에서 벗어나 재봉사를 해보려고 발버둥 치던 주인공은 정부의 출산 억제 정책에 의해 거세당한다. 이는 미래로까지 깃든 비극이다. 본인들의 파멸을 넘어 다음 세대마저 절멸한 것이다.
 이 소설은 인간 불행의 정점을 보여주는 비극적인 서사다. 불행하게 태어나고 더 불행하게 살아가고 가장 불행한 인간으로 완성된다. 내가 잘못을 저지르거나 게을러서가 아니다. 그들의 불행에는 이유가 없다. 두 시간만 자며 일한다 하더라도 운명은 여전하다. 개선의 몸부림은 어차피 몸부림일 뿐이다. 나의 의지와 인생은 더 이상 내 것이 아니다.
-인간에게 가장 커다란 불행은 자신의 의지가 무용해질 때다. 내가 어떤 결심을 하고 어떤 노력을 해도 주어진 운명을 바꿀 수 없을 때, 인간은 절망한다. 자신의 불행한 운명에 개입할 수 없는 인간보다 더 비극적인 인간이 과연 있을까. 『적절한 균형』의 비극 역시 인물들이 자신의 운명에 개입할 수 없다는 점에서 비롯된다. 운명이 짐 지운 바에 따라, 아무런 잘못도 없이, 의지와 무관하게 불행해지는 것이다. 
+인간에게 가장 커다란 불행은 자신의 의지가 무용해질 때다. 내가 어떤 결심을 하고 어떤 노력을 해도 주어진 운명을 바꿀 수 없을 때, 인간은 절망한다. 자신의 불행한 운명에 개입할 수 없는 인간보다 더 비극적인 인간이 과연 있을까. 『적절한 균형』의 비극 역시 인물들이 자신의 운명에 개입할 수 없다는 점에서 비롯된다. 운명이 짐 지운 바에 따라, 아무런 잘못도 없이, 의지와 무관하게 불행해지는 것이다.
 
 이렇게 비루와 숭고 플롯은 가장 비극적인 플롯이고, 진정으로 비극적인 플롯은 플롯 없는 플롯이라고 할 수 있다. 진정한 비극은 모든 행위가 인과를 넘어서는 운명적 비극에 지배되기 때문이다. 그리고 미학적인 형식을 넘어서는 형식, 즉 삶의 본질에 육박하는 것이기 때문이다.
 비루와 숭고 플롯의 전개 과정은 크게 세 단계로 나눌 수 있다.
@@ -3205,7 +3333,7 @@ guide: `비루와 숭고 플롯은 비극 속에서 숭고한 희망을 발견�
 둘째, 서사의 핍진성을 획득해야 한다. 드라마에서는 개연성의 문제라고 할 수 있는데, 이는 서사가 현실화될 수 있는 가능성을 뜻한다. 자신의 서사를 독자나 관객에게 있을 법한 이야기로 믿게끔 하려면 논리적으로 정당성을 증명해야 한다. 그리고 의심할 수 없을 정도의 실감도 보여주어야 한다. 강력한 실감이 확보되지 않은 비극은 성공할 수 없다. 극구 외면하고 싶지만 결국 인정할 수밖에 없는 세부를 제시해야만 숭고함이 모습을 드러낸다. 이는 창작자가 비루와 얼마나 가까이 있느냐에 따라서 결정된다. 세계적인 전쟁 사진작가 로버트 카파는 베트남 전쟁에서 총을 맞는 순간의 병사를 포착한 사진으로 전세계 사람들에게 충격을 안겨줬다. 그는 기자들에게 이런 말을 했다.
 "당신이 찍은 사진에 실감이 없다면 피사체로부터 너무 멀리 있었기 때문이다."
 이는 서사작품에도 그대로 적용된다. 창작자가 작품에서 다루고 있는 인물과 세계에 얼마나 육박했었는가가 실감과 핍진성을 좌우한다.
-셋째, 비극을 감당할 만한 인물이 필요하다. 비루와 숭고 플롯은 불행으로 시작해서 비극으로 끝난다. 다른 유형의 작품들이 사건의 흐름과 반전으로 독자나 관객의 관심을 끈다면, 이 유형에서는 인물의 불행이 서사를 압도한다. 즉, 사건을 앞세우지 않고 사건을 중심에 두지 않는다. 그래서 사건의 구성보다 사건을 견디는 인물이 더욱 중요하다. 주인공은 어떤 상황에서도 희망을 품을 만큼 긍정적이고, 서사를 이끌어 갈만큼 강인하고, 독자가 비현실적으로 여기지 않을 만큼 설득력을 지녀야 한다. 
+셋째, 비극을 감당할 만한 인물이 필요하다. 비루와 숭고 플롯은 불행으로 시작해서 비극으로 끝난다. 다른 유형의 작품들이 사건의 흐름과 반전으로 독자나 관객의 관심을 끈다면, 이 유형에서는 인물의 불행이 서사를 압도한다. 즉, 사건을 앞세우지 않고 사건을 중심에 두지 않는다. 그래서 사건의 구성보다 사건을 견디는 인물이 더욱 중요하다. 주인공은 어떤 상황에서도 희망을 품을 만큼 긍정적이고, 서사를 이끌어 갈만큼 강인하고, 독자가 비현실적으로 여기지 않을 만큼 설득력을 지녀야 한다.
 여기서 비루와 숭고 플롯의 인물을 살펴보면, 두 가지 특징이 나타난다. 우선, 자력으로 사태의 흐름을 바꿀만한 능력이 거의 없다. 어떤 유형에서는 반드시 뛰어난 주인공이 등장해야 한다.
 그러나 비루와 숭고 플롯에서는 반대다. 엄청난 의지를 갖고 부조리에 저항하더라도 달라지는 것은 없다. 오히려 비극의 수렁에 더 깊이 가라앉을 뿐이다. 소설 『적절한 균형』의 옴프라카시가 발버둥 친 결과는 거세고, 영화 《남영동 1985》의 주인공이 저항한 결과는 더 가혹한 고문이다. 두 번째 특징으로는 독자나 관객이 용인할 수 없는 잘못을 저질러서는 안 된다. 그럴 경우, 독자나 관객이 인물을 마음 놓고 동정하거나 연민할 수 없기 때문이다. 상황과 사건에 치여 불행이 점점 고조되고 비극적인 상황에 놓일지라도 인물의 행동은 독자나 관객이 용인할 수 있는 범위를 넘어서면 안 된다.
 『전쟁의 슬픔』을 쓴 작가 바오 닌은 육 년 동안이나 전쟁터에 서 산 사람이다. 시체 속에서 산 사람이다. 열일곱 살 때 전쟁터에 나갔고, 입대한 지 넉 달 만에 부대원이 모두 죽어 소대장이 되었다. 그는 "인간은 전쟁을 하루라도 치르고 나면 절대 그 이전의 자신으로 돌아갈 수 없다."고 말했다. 우리 곁에도 죽음이 머무르고 있지만 이토록 처참한 죽음은 알지 못한다. 자연사가 아닌, 교통사고나 살인사건으로 인한 누군가의 잔혹한 죽음을 직접 목격한 사람은 드물다. 그런 죽음을 단 한 번이라도 목도한다면 누구라도 그 끔찍한 인상으로부터 벗어나기는 어려울 것이다.
@@ -3249,7 +3377,7 @@ guide: `성장과 고백 플롯은 주인공이 세계나 타자와 갈등을 �
 울타리 안에 머물던 주인공이 울타리 밖의 세계와 만나면서 잠재해 있던 문제가 드러나게 된다. 외부세계와의 만남은 주인공 스스로 울타리 밖으로 나서거나 타의에 의해 울타리가 무너짐으로써 발생한다. 그것이 긍정적인 사건이든 부정적인 사건이든 주인공의 인식체계에는 변화가 일어날 수밖에 없다. 심각한 경우에는 주인공이 자기를 부정하거나 행동 양식을 완전히 뒤바꾸기도 한다. 이렇게 인물이 돌변하는 이유는 개인이 감당할 수 없는 사건으로 인해 견고하게 쌓아왔던 모든 가치가 허물어지기 때문이다. 사건 대부분은 주인공이 감당하고 극복하기에 그 충격이 너무나 커서, 사건이 마무리된 다음에도 주인공에게 트라우마로 남겨진다. 외부세계와의 불화는 주인공 개인의 삶을 파괴하는 데 그치지 않고 울타리 전체의 파괴로 이어지기도 한다.
 그 강도에 따라 『인간실격』의 주인공 요조처럼 자긍심을 완전히 잃어버린 채 현실을 기피하고 이성적인 대처를 포기하는 경우도 있다. 이러한 태도 역시 세계의 적대적인 본성을 마주하게 된 개인이 견딤과 무너짐 사이에서 갈등하는 것이라고 할 수 있다.
 세 번째 단계에서는 주인공의 변화와 성숙의 양상을 보여준 다. 성장과 고백 플롯의 주인공은 다른 플롯의 주인공보다 더 예민하고 자의식이 강한 만큼 극적인 변화가 뒤따른다. 이미 감당하기 어려운 사건을 겪은 주인공은 세계를 달리 인식하는데, 주인공의 세계를 이해하는 방법이 변화하면 자신이 옳다고 믿어 온 가치에도 변화가 발생한다. 타자의 가치에 대해서도 얼마간 수용하게 되는 것이다. 소설 『호밀밭의 파수꾼』은 뜻대로 되는 일이 아무것도 없는 세상으로부터 도망치기만 했던 홀든이 세상을 응시하며 자신이 증오했던 사람들을 받아들이는 것으로 마무리된다.
-이 단계에서 주인공은 자신과 타자 사이에 일어났던 불화, 자신과 세계와의 투쟁 결과를 고백한다. 긴 과정 끝에 이루어지는 고백 속에는 자신의 신념으로 인해 감당해야 했던 과거에 대한 회고, 현재의 변화한 내면과 새로운 가치체계가 담겨있다. 여기서 잊지 말아야 할 점은, 독자들 역시 주인공의 편에서 이 세상에 함께 맞섰다는 사실이다. 작가가 독자를 애써 '교양하려 들 지 않아도 주인공이 자신의 방식으로 세상과 처절하게 싸우는 과정을 지켜보며 독자는 상실감과 성취감을 느끼며 함께 싸운 것이다. 
+이 단계에서 주인공은 자신과 타자 사이에 일어났던 불화, 자신과 세계와의 투쟁 결과를 고백한다. 긴 과정 끝에 이루어지는 고백 속에는 자신의 신념으로 인해 감당해야 했던 과거에 대한 회고, 현재의 변화한 내면과 새로운 가치체계가 담겨있다. 여기서 잊지 말아야 할 점은, 독자들 역시 주인공의 편에서 이 세상에 함께 맞섰다는 사실이다. 작가가 독자를 애써 '교양하려 들 지 않아도 주인공이 자신의 방식으로 세상과 처절하게 싸우는 과정을 지켜보며 독자는 상실감과 성취감을 느끼며 함께 싸운 것이다.
 이러한 전개과정을 가장 잘 보여 주는 작품은 역시 다자이 오사무의 『인간실격』이다. 소설 『인간실격』은 주인공 오오바 요조가 쓴 일인칭 시점의 수기를 ‘나’ 라는 소설가가 서술하는 작품으로, 인간을 이해하고 인간이 되기 위해 노력했으나 번번이 좌절을 겪어야 했던 인간 실격자 요조의 고뇌와 인간에 대한 공포심을 다루고 있다. 이 작품은 다자이 오사무의 자서전이자 유서에 가까운 작품으로 평가되는데, 위선적인 세상에서 순수하고 나약한 주인공 요조가 죄의식과 자기연민 때문에 몰락해 가는 모습을 보여준다.
 
 요조는 타인을 불신하고 아버지를 비롯한 주변 사람들과 관계를 제대로 맺지 못하는데, 이는 하인들과 하녀들로부터 당한 추행의 영향이 크다.
@@ -3262,11 +3390,11 @@ guide: `성장과 고백 플롯은 주인공이 세계나 타자와 갈등을 �
 
 제롬 데이비드 샐린저의 소설 『호밀밭의 파수꾼」의 구조도 다르지 않다. 이 소설은 주인공 홀든 콜필드가 펜시 고등학교에서 퇴학을 당해 학교를 떠나는 날부터 사흘 동안의 방황을 적고 있다. 주인공 홀든 콜필드는 인간이 가식적이고 위선적이라고 생각한다. 이 인간에 대한 환멸로 인해 홀든은 네 번째로 전학한 펜시 고등학교에서 퇴학처분을 당한다.
 위선적인 세상에서 외로움을 느끼고 방황하던 그는 어렵사리 맨톨리니 선생님을 찾아가지만 환멸만 더 깊어진다. 대신 자신의 마지막 희망인 여동생 피비를 찾아간다. 피비의 순수함과 변함없는 사랑은 모든 걸 버리고 세상과 결별하려는 홀든을 붙잡아 준다. 홀든은 피비에게 이렇게 말한다.
-「그건 그렇다치고, 나는 늘 넓은 호밀밭에서 꼬마들이 재미있게 놀고 있는 모습을 상상하곤 했어. 어린애들만 수천 명이 있을 뿐 주위에 어른이라고는 나밖에 없는 거야. 그리고 난 아득한 절벽 옆에 서 있어. 내가 할 일은 아이들이 절벽으로 떨어질 것 같으면, 재빨리 붙잡아주는 거야. 애들이란 앞뒤 생각 없이 마구 달리는 법이니까 말이야. 그럴 때 어딘가에서 내가 나타나서는 꼬마가 떨어지지 않도록 붙잡아주는 거지. 온종일 그 일만 하는 거야. 말하자면 호밀밭의 파수꾼이 되고 싶다고나 할까. 바보 같은 얘기라는 건 알고 있어. 하지만 정말 내가 되고 싶은 건 그거야. 바보 같겠지만 말이야.」 
+「그건 그렇다치고, 나는 늘 넓은 호밀밭에서 꼬마들이 재미있게 놀고 있는 모습을 상상하곤 했어. 어린애들만 수천 명이 있을 뿐 주위에 어른이라고는 나밖에 없는 거야. 그리고 난 아득한 절벽 옆에 서 있어. 내가 할 일은 아이들이 절벽으로 떨어질 것 같으면, 재빨리 붙잡아주는 거야. 애들이란 앞뒤 생각 없이 마구 달리는 법이니까 말이야. 그럴 때 어딘가에서 내가 나타나서는 꼬마가 떨어지지 않도록 붙잡아주는 거지. 온종일 그 일만 하는 거야. 말하자면 호밀밭의 파수꾼이 되고 싶다고나 할까. 바보 같은 얘기라는 건 알고 있어. 하지만 정말 내가 되고 싶은 건 그거야. 바보 같겠지만 말이야.」
 홀든의 고백은 그의 내적 성장을 가늠하게 한다. 물론 그의 인간에 대한 환멸은 아직 완전히 해소되지 않았다. 하지만 홀든은 자기파괴를 그만두기로 결심한다. 대신, 순수한 아이들이 낭떠러지로 떨어질 때 자신이 어딘가에서 나타나 붙잡아줄 수 있기를 소망한다. 이는 가식적이고 위선적인 인간으로부터 순수함을 지키고자 하는 홀든의 의지라고 할 수 있다.
 
 성장과 고백 플롯의 기법
-성장과 고백 플롯은 일인칭 서술자가 고백적 화자가 되어, 고백 이전에 실재하는 어떤 사건이나 진실에 대해서 회고하는 기법이 주로 사용된다. 제롬 데이비드 샐린저의 소설 『호밀밭의 파수꾼』은 열일곱 살의 홀든 콜필드가 열여섯 살의 자신을 회상하는 형식으로 쓰였다. 
+성장과 고백 플롯은 일인칭 서술자가 고백적 화자가 되어, 고백 이전에 실재하는 어떤 사건이나 진실에 대해서 회고하는 기법이 주로 사용된다. 제롬 데이비드 샐린저의 소설 『호밀밭의 파수꾼』은 열일곱 살의 홀든 콜필드가 열여섯 살의 자신을 회상하는 형식으로 쓰였다.
 고백과 회고조의 서술에는 자신의 성장 과정과 세계에 대한 인식, 상처와 변화를 담담하게 전달할 수 있다는 장점이 있다. 더 나아가 상처를 극복하기 위한 노력, 세계와의 투쟁과정, 자신이 처한 상황에 대한 깨달음 등을 내밀한 어조로 독자에게 전달할 수 있다.
 작가가 일인칭 서술자를 고백적 화자로 내세우는 가장 큰 이유는, 허구로 이루어진 서사의 실감을 강화하기 위해서다. 고백적 서술에는 쉽게 말하기 어려운 내용적 진실이 있다는 것이 전제되어 있다. 고백은 실재하는 사건이나 진실이 있다는, 작가와 독자의 묵시적 약속 위에 성립한다. 고백의 사실성을 둘러싼 의구심을 원천적으로 차단하기 위해서 작가들이 동원하는 기법이 고백과 같은 내향적 화법이다. 내향적 화법은 독자를 설득하는 일에 전혀 관심을 두지 않고 오로지 자신과의 대화에 몰두하고 있다는 효과를 불러일으키기 때문이다.
 더불어 자기 고백적인 문체는 서술자가 외부세계에서 소외되었다는 인상을 독자에게 심어준다. 『인간실격』 전체를 아우르는 요조의 자기소외 의식과 피동성은 작품의 내용과 더불어 이러한 문체로 인해 더욱 깊고 짙어진다.
@@ -3276,12 +3404,12 @@ guide: `성장과 고백 플롯은 주인공이 세계나 타자와 갈등을 �
 {
 label: '환상과 초월 플롯',
 dark: true,
-guide: `현실과 다른 현실 안에서 인간의 내면을 읽어내고 실재의 현실을 견디는 힘을 불러일으키는 것이 환상과 초월의 플롯이다. 제3의 공간에 환상적인 현실을 구축하여 현실의 다른 가능성을 제시한다. 이때 현실과 비현실, 이성과 비이성, 내면과 외부세계의 경계는 매우 모호해진다. 
-세계는더 복잡해졌고 이성의 범위 안에서 세계를 객관적으로 설명하는 일도 그만큼 어려워졌다. 그리하여 인간이 '규범적인 객관성'으로 새로운 길을 정립할 수 없으리라는 회의가 발생했고, 그 대안으로 환상과 초월 플롯이 새로운 주목을 받게 되었다. 환상과 초월의 플롯은 합리주의에 기반을 둔 근대서사의 한계를 극복하려는 서사양식이다. 그래서 이 유형의 서사는 현실과 환상을 자유롭게 넘나들며 이성과 비이성의 벽을 부순다. 그로인해 환상과 초월의 플롯은 논리성의 잣대로부터 자유롭다. 근대 합리주의 서사는 논리적이고 인과관계가 정확히 성립되어야 하지만 환상과 초월의 플롯은 인과관계의 알리바이 자체를 거부한다. 오히려 인과관계를 파괴하는 방식으로 새로운 질서를 만들어낸다. 
+guide: `현실과 다른 현실 안에서 인간의 내면을 읽어내고 실재의 현실을 견디는 힘을 불러일으키는 것이 환상과 초월의 플롯이다. 제3의 공간에 환상적인 현실을 구축하여 현실의 다른 가능성을 제시한다. 이때 현실과 비현실, 이성과 비이성, 내면과 외부세계의 경계는 매우 모호해진다.
+세계는더 복잡해졌고 이성의 범위 안에서 세계를 객관적으로 설명하는 일도 그만큼 어려워졌다. 그리하여 인간이 '규범적인 객관성'으로 새로운 길을 정립할 수 없으리라는 회의가 발생했고, 그 대안으로 환상과 초월 플롯이 새로운 주목을 받게 되었다. 환상과 초월의 플롯은 합리주의에 기반을 둔 근대서사의 한계를 극복하려는 서사양식이다. 그래서 이 유형의 서사는 현실과 환상을 자유롭게 넘나들며 이성과 비이성의 벽을 부순다. 그로인해 환상과 초월의 플롯은 논리성의 잣대로부터 자유롭다. 근대 합리주의 서사는 논리적이고 인과관계가 정확히 성립되어야 하지만 환상과 초월의 플롯은 인과관계의 알리바이 자체를 거부한다. 오히려 인과관계를 파괴하는 방식으로 새로운 질서를 만들어낸다.
 합리주의적 세계관에 따르면 현실은 의심할 여지가 없이 확정된 대상이다. 그러나 환상과 초월의 세계관으로 보면 현실은 불확정성의 대상이다. 이 세계에 아무것도 확정된 게 없으며 가변적이라는 전제는 서사가 인간의 문제를 조망하는 과정에서 무한한 자유로 이어진다.
 그러나 환상과 초월의 서사유형은 판타지 장르서사와 다르다. 판타지 장르서사는 환상 그 자체가 목표일뿐 인간의 문제를 은유하고 해명하는 걸 목적으로 삼지 않는다. 또한 유희적 기능 그 자체가 창작 동기이자 목적이다. 반면 환상과 초월 플롯은 환상성을 통해 인간과 세상의 진실로 접근하는 서사 방법론이다.
 환상과 초월 서사의 가장 큰 특징은 모든 것을 의심의 대상으로 삼는다는 점이다. 확정된 진리를 전제로 하는 전통적인 서사와 달리, 진리가 미리 준비되어 있지 않으며 과정으로서의 진리가 있을 뿐이다. 예측할만한 정답도 존재하지 않으며, 진리를 찾아가는 길은 현실의 경계 안으로 제한되지 않는다. 따라서 현실의 규제로부터 자유로우며 상상력은 무한한 확장성을 지닌다.
-가브리엘 가르시아 마르케스의 장편소설 <사랑과 다른 악마들>은 광견병에 걸린 열두 살 소녀를 수도원에 감금하고 치료 명목으로 행하는 신부의 광적인 행동을 초현실적으로 그린다. 이 과정에서 신부는 소녀와 사랑에 빠지고, 소녀는 신부를 만나지 못할 때마다 광기를 드러낸다. 마르케스는 이 서사를 통해 식민지배와 종교의 이중적 억압에 처한 18세기 콜롬비아의 사회적 모순을 통렬하게 비판한다. 역사적 현실을 현실적인 문법이 아닌 환상적인 문법으로 다룬 것이다. 
+가브리엘 가르시아 마르케스의 장편소설 <사랑과 다른 악마들>은 광견병에 걸린 열두 살 소녀를 수도원에 감금하고 치료 명목으로 행하는 신부의 광적인 행동을 초현실적으로 그린다. 이 과정에서 신부는 소녀와 사랑에 빠지고, 소녀는 신부를 만나지 못할 때마다 광기를 드러낸다. 마르케스는 이 서사를 통해 식민지배와 종교의 이중적 억압에 처한 18세기 콜롬비아의 사회적 모순을 통렬하게 비판한다. 역사적 현실을 현실적인 문법이 아닌 환상적인 문법으로 다룬 것이다.
 대런 아로노프스키 감독의 영화 <블랙스완>도 현실과 환상, 의식과 무의식의 경계를 허문다. 뉴욕 발레단에 소속된 니나(나탈리 포트만)는 각색한 '백조의 호수' 공연에서 1인 2역으로 백조와 흑조라는 상반된 성격을 연기해야 한다. 하지만 순수한 백조를 완벽하게 연기하지만 관능적이고 도발적인 흑조 연기는 소화하지 못한다. 초조해하던 니나는 급기야 경쟁자인 릴리(밀라 쿠니스)를 분장실에서 찔러 죽인다. 릴리를 죽인 니나는 내면의 억압에서 벗어나 무대에서뿐만 아니라 일상에서도 일탈을 서슴지 않는 완벽한 흑조가 된다. 그러나 마지막 공연을 앞두고 릴리가 분장실로 찾아온다. 니나가 죽인 것은 릴리가 아니라 자기 자신이었던 것이다.
 이처럼 환상과 초월의 유형은 경계 없는 환상을 통해, 현실과 은폐된 진실까지 포착해낼 수 있다. 사실을 반영한 현실에 의해서가 아니라, 사실을 넘어서는 환상을 통해서 진실을 규명하고자 하는 것이 환상과 초월 플롯이다. 현실 그 너머를 보는 것, 이것이 바로 환상이 가진 힘이자 가능성이다.
 환상과 초월의 기법 중에서 21세기에 가장 주목받은 것은 중 남미의 마술적 리얼리즘이다. 마술적 리얼리즘은 형식적 환상성과 내용적 리얼리즘이 결합한 것으로, 모순적인 개념이라고 할 수 있다. 여기에는 근대 서구의 곤혹스러움이 반영되어 있다. 현실과 비현실을 명확하게 구분했던 근대 서구의 시각으로 비현실을 통해 현실을 추구하는 서사유형을 설명하는 과정에서 분열과 모순이 발생할 수밖에 없었다. 근대 서구의 시각이 지닌 한계에서 벗어나기 위한 대안으로 비현실을 통해 현실을 추구하는 방식을 발견했지만, 이 모순된 미학을 설명할 수 없는 딜레마가 마술적 리얼리즘이란 용어를 탄생시켰다.
@@ -3300,7 +3428,7 @@ guide: `원형서사 활용 플롯은 신화와 전설, 민담과 같은 이야�
 신화와 전설, 민담은 주인공의 성격과 행위, 시간과 공간의 배경, 사건의 의미 등에서 유사하면서도 서로 구별되는 특징을 지니고 있다. 신화는 신적인 존재가 등장하여 우주와 자연, 인간의 기원을 설명한다. 전설은 비일상적이고 특별한 상황과 사건에 처한 인간의 이야기를 다루는데, 실존인물이 등장하거나 거북 바위 전설'과 같이 구체적인 증거물이 제시된다. 그리고 민담은 옛날 옛적 어느 곳'이라는 시공간에서 벌어지는 허구적 이야기를 총칭하는 것이 일반적이다.
 모든 생명 있는 것들이 그렇듯 이야기도 탄생과 소멸의 과정을 반복한다. 인류의 역사는 수많은 이야기의 탄생과 소멸의 역사라고 해도 지나치지 않다. 이 장구한 인류의 역사에서 소멸되지 않고 오늘날까지 전해지고 있는 원형서사는 그만큼 강한 생명력을 가진 이야기라고 할 수 있다. 그리고 신화와 전설, 민담과 같은 원형 서사에는 그 민족이 지키려고 하는 중요한 가치체계와 그 민족을 열광시키는 매혹적인 이야기의 구조가 내장되어 있기 마련이다.
 1997년 서울 여성영화제 뉴커런트 부문 초청작인 디파 메타 감독의 영화 《파이어》는 '라마야나' 원형서사에서 모티프를 차용한 작품이다. 시타가 겪은 '불의 시련'을 현대적 관점으로 형상화한 이 영화는 개봉 첫날 인도에서 힌두교 보수파 그룹이 영화관을 몽둥이로 부수어 국제적인 화제가 되기도 했다. 집안에서는 근엄하게 자신을 장작 취급하면서 바깥에 나가서 욕정을 마음껏 풀고 다니는 바람둥이 남편에게 상처를 받은 여주인공 시타는 동병상련의 여성과의 동성애를 통해 억압당한 몸과 마음을 위로받는다. 원형서사의 모티프를 전복적으로 재해석한 이 작품은 고루한 힌두교도들의 격렬한 반발을 불러일으켰다.
-원형서사 활용 플롯에 해당하는 문학작품으로는 황석영의 『바리데기」, 이동하의 「우렁각시는 알까?』, 이승우의 『식물들의 사생활』, 셰익스피어의 『로미오와 줄리엣』, 크리스토프 란스마이어의 『최후의 세계』, 친기스 아이뜨마또프의 『백년보다 긴 하루, 등이 있다. 
+원형서사 활용 플롯에 해당하는 문학작품으로는 황석영의 『바리데기」, 이동하의 「우렁각시는 알까?』, 이승우의 『식물들의 사생활』, 셰익스피어의 『로미오와 줄리엣』, 크리스토프 란스마이어의 『최후의 세계』, 친기스 아이뜨마또프의 『백년보다 긴 하루, 등이 있다.
 원형서사가 지닌 힘은 보편성에 있다. 원형적 서사는 한 민족 이나 집단이 겪어온 경험이 그 구성원들에게 내면화하고, 사회적으로 풍속화한 삶이 서사적 형식으로 나타난 것이라 할 수 있다. 이러한 형식의 서사는 시대의 변화와 함께 반복과 변형을 거듭하면서 끊임없이 보편성을 확장하는 운동성을 발휘한다.
 창작자가 원형서사를 서사작품에 활용하는 방식은 대체로 두 가지를 꼽을 수 있다. 하나는 원형서사의 구조를 활용하는 것이고, 다른 하나는 원형서사의 인물을 활용하는 것이다.
 원형서사의 구조는 크리스토퍼 보글러의 분류가 가장 보편적으로 활용되는데, 기존의 영웅서사를
@@ -3345,60 +3473,122 @@ const DB_NAME = 'NarrativeStoryboardDB';
 const DB_VERSION = 1;
 const STORE_NAME = 'appStore';
 let dbInstance = null;
+let dbOpenPromise = null;
+
+function resetDBConnection() {
+if (dbInstance) {
+try { dbInstance.close(); } catch (e) {}
+}
+dbInstance = null;
+dbOpenPromise = null;
+}
 
 function openDB() {
 if (dbInstance) return Promise.resolve(dbInstance);
-return new Promise((resolve, reject) => {
+if (dbOpenPromise) return dbOpenPromise;
+dbOpenPromise = new Promise((resolve, reject) => {
 const request = indexedDB.open(DB_NAME, DB_VERSION);
 request.onupgradeneeded = e => {
 const db = e.target.result;
 if (!db.objectStoreNames.contains(STORE_NAME)) db.createObjectStore(STORE_NAME);
 };
 request.onsuccess = () => {
-dbInstance = request.result;
-resolve(dbInstance);
+const db = request.result;
+dbInstance = db;
+db.onclose = () => {
+if (dbInstance === db) {
+dbInstance = null;
+dbOpenPromise = null;
+}
 };
-request.onerror = () => reject(request.error);
+db.onversionchange = () => {
+try { db.close(); } catch (e) {}
+if (dbInstance === db) {
+dbInstance = null;
+dbOpenPromise = null;
+}
+};
+resolve(db);
+};
+request.onerror = () => {
+dbOpenPromise = null;
+reject(request.error);
+};
+request.onblocked = () => {
+dbOpenPromise = null;
+reject(new Error('IndexedDB open blocked'));
+};
 });
+return dbOpenPromise;
+}
+
+async function runDBTransaction(mode, workFn, isRetry = false) {
+try {
+const db = await openDB();
+return await new Promise((resolve, reject) => {
+const tx = db.transaction(STORE_NAME, mode);
+const store = tx.objectStore(STORE_NAME);
+let resultVal = true;
+workFn(store, (val) => { resultVal = val; });
+tx.oncomplete = () => resolve(resultVal);
+tx.onerror = () => reject(tx.error || new Error('DB transaction error'));
+tx.onabort = () => reject(tx.error || new Error('DB transaction aborted'));
+});
+} catch (e) {
+if (!isRetry && e && (e.name === 'InvalidStateError' || String(e.message || '').includes('closing'))) {
+resetDBConnection();
+return runDBTransaction(mode, workFn, true);
+}
+throw e;
+}
 }
 
 async function saveToDB(key, data) {
 try {
-const db = await openDB();
-return new Promise((resolve, reject) => {
-const tx = db.transaction(STORE_NAME, 'readwrite');
-const store = tx.objectStore(STORE_NAME);
+await runDBTransaction('readwrite', (store) => {
 store.put(data, key);
-tx.oncomplete = () => resolve();
-tx.onerror = () => reject(tx.error);
 });
-} catch (e) { console.error('DB 저장 오류:', e); }
+return true;
+} catch (e) {
+console.error('DB 저장 오류:', e);
+return false;
+}
+}
+
+async function saveManyToDB(entriesObj) {
+const keys = entriesObj ? Object.keys(entriesObj) : [];
+if (keys.length === 0) return true;
+try {
+await runDBTransaction('readwrite', (store) => {
+keys.forEach(k => store.put(entriesObj[k], k));
+});
+return true;
+} catch (e) {
+console.error('DB 일괄 저장 오류:', e);
+return false;
+}
 }
 
 async function loadFromDB(key) {
 try {
-const db = await openDB();
-return new Promise((resolve, reject) => {
-const tx = db.transaction(STORE_NAME, 'readonly');
-const store = tx.objectStore(STORE_NAME);
-const request = store.get(key);
-request.onsuccess = () => resolve(request.result);
-request.onerror = () => reject(request.error);
+return await runDBTransaction('readonly', (store, setResult) => {
+const req = store.get(key);
+req.onsuccess = () => setResult(req.result);
 });
-} catch (e) { return null; }
+} catch (e) {
+return null;
+}
 }
 
 async function clearDB(key) {
 try {
-const db = await openDB();
-return new Promise((resolve, reject) => {
-const tx = db.transaction(STORE_NAME, 'readwrite');
-const store = tx.objectStore(STORE_NAME);
+await runDBTransaction('readwrite', (store) => {
 store.delete(key);
-tx.oncomplete = () => resolve();
-tx.onerror = () => reject(tx.error);
 });
-} catch (e) {}
+return true;
+} catch (e) {
+return false;
+}
 }
 
 /* =========================================================
@@ -3407,12 +3597,25 @@ tx.onerror = () => reject(tx.error);
 const TOTAL_APP_PAGES = 7;
 const CONTI_TOTAL_PAGES = 12;
 const CONTI_FONT_SIZES = ['11pt', '10pt', '9pt', '12pt'];
+const QUESTION_FONT_STEPS = [
+{ scale: 1, label: '기본' },
+{ scale: 0.88, label: '조금 작게' },
+{ scale: 1.6, label: '아주 크게' },
+{ scale: 1.44, label: '크게 (3단계)' },
+{ scale: 1.29, label: '크게 (2단계)' },
+{ scale: 1.15, label: '크게 (1단계)' }
+];
+let questionFontStep = 0;
 const defaultFileName = '무제';
 
 let currentPage = 0;
 document.body.classList.add('is-page-0');
 let currentFileName = defaultFileName;
 let saveTimeout = null;
+let saveMaxWaitTimer = null;
+let hasPendingSave = false;
+let isAppInitialized = false;
+let toastTimer = null;
 let isComposingText = false;
 
 function createEmptyAnswers() {
@@ -3530,8 +3733,17 @@ let fieldAncestors = {};
 let unsyncedEditKeys = new Set();
 let highestKnownTimestamp = Date.now();
 let lastLocalEditTimeByKey = {};
+let pendingRemoteFlowcharts = {};
+let pendingFlowchartRetryTimer = null;
+let pendingRemoteEntries = {};
+let pendingEntryRetryTimer = null;
+const MAX_VAULT_SNAPSHOTS = 20;
 let snapshotVault = [];
 let lastAutoSnapshotTime = 0;
+let lastVaultFoldersJson = '';
+let lastVaultReason = '';
+let lastVaultReasonTime = 0;
+let isRestoringFromVault = false;
 let isApplyingRemoteSync = false;
 let isWipingInProgress = false;
 
@@ -3540,6 +3752,8 @@ let isWipingInProgress = false;
 ========================================================= */
 const syncPanel = document.getElementById('sync-panel');
 const toggleSyncBtn = document.getElementById('toggle-sync-btn');
+const pagesViewport = document.getElementById('pages-viewport');
+const questionFontSizeBtn = document.getElementById('question-font-size-btn');
 const foldersBtn = document.getElementById('folders-btn');
 const homeBtn = document.getElementById('home-btn');
 const darkModeBtn = document.getElementById('dark-mode-btn');
@@ -3578,11 +3792,17 @@ const closeGuideBtn = document.getElementById('close-guide-btn');
 
 document.addEventListener('compositionstart', () => { isComposingText = true; });
 document.addEventListener('compositionend', () => { isComposingText = false; });
+document.addEventListener('focusout', () => { isComposingText = false; });
+window.addEventListener('blur', () => { isComposingText = false; });
 
 function showToast(msg) {
 toastMessage.textContent = msg;
 toastMessage.classList.add('show');
-setTimeout(() => toastMessage.classList.remove('show'), 2200);
+if (toastTimer) clearTimeout(toastTimer);
+toastTimer = setTimeout(() => {
+toastMessage.classList.remove('show');
+toastTimer = null;
+}, 2200);
 }
 
 function stripHtml(html) {
@@ -3593,12 +3813,64 @@ return tmp.textContent || tmp.innerText || '';
 
 function cleanFileName(filename) {
 if (!filename) return defaultFileName;
-const dotIndex = filename.indexOf('.');
-return dotIndex !== -1 ? filename.substring(0, dotIndex) : filename;
+const trimmed = String(filename).trim();
+if (!trimmed) return defaultFileName;
+const dotIndex = trimmed.lastIndexOf('.');
+if (dotIndex <= 0) return trimmed;
+const ext = trimmed.slice(dotIndex + 1).toLowerCase();
+const removableExts = ['html', 'htm', 'json', 'txt', 'md', 'pdf', 'zip'];
+return removableExts.includes(ext) ? trimmed.slice(0, dotIndex) : trimmed;
 }
 
 function getActiveFolder() {
 return folders.find(f => f.id === activeFolderId) || null;
+}
+
+function resetLegacyAliasSyncMetaForFolder(folderId) {
+const clearLegacyFromMap = (obj) => {
+Object.keys(obj).forEach(k => {
+if (isLegacyAliasKey(k)) delete obj[k];
+});
+};
+clearLegacyFromMap(fieldTimestamps);
+clearLegacyFromMap(fieldVectors);
+clearLegacyFromMap(syncBaseValues);
+clearLegacyFromMap(explicitDeleteFlags);
+clearLegacyFromMap(lastLocalEditTimeByKey);
+Array.from(unsyncedEditKeys).forEach(k => {
+if (isLegacyAliasKey(k)) unsyncedEditKeys.delete(k);
+});
+
+if (!folderId) return;
+const prefix = `fld:${folderId}:`;
+const copyMeta = (srcKey, dstKey) => {
+if (fieldTimestamps[srcKey] !== undefined) fieldTimestamps[dstKey] = fieldTimestamps[srcKey];
+if (fieldVectors[srcKey] !== undefined) fieldVectors[dstKey] = cloneVC(fieldVectors[srcKey]);
+if (syncBaseValues[srcKey] !== undefined) syncBaseValues[dstKey] = syncBaseValues[srcKey];
+if (explicitDeleteFlags[srcKey] !== undefined) explicitDeleteFlags[dstKey] = explicitDeleteFlags[srcKey];
+};
+
+const allSrcKeys = new Set([
+...Object.keys(fieldTimestamps),
+...Object.keys(fieldVectors),
+...Object.keys(syncBaseValues),
+...Object.keys(explicitDeleteFlags)
+]);
+allSrcKeys.forEach(k => {
+if (!k.startsWith(prefix)) return;
+const innerKey = k.slice(prefix.length);
+if (innerKey.startsWith('conti:')) {
+copyMeta(k, innerKey);
+if (innerKey.startsWith('conti:cut:') && innerKey.endsWith(':text')) {
+const parts = innerKey.split(':');
+const pIdx = parseInt(parts[2], 10);
+const cIdx = parseInt(parts[3], 10);
+if (!isNaN(pIdx) && !isNaN(cIdx)) {
+copyMeta(k, `page:${pIdx * 4 + cIdx}:memo`);
+}
+}
+}
+});
 }
 
 function updateCoverFolderBadge() {
@@ -3710,6 +3982,7 @@ activeFolderId = folder.id;
 answers = folder.answers;
 contiData = folder.contiData;
 currentFileName = folder.name || defaultFileName;
+resetLegacyAliasSyncMetaForFolder(activeFolderId);
 updateCoverFolderBadge();
 
 exitFlowchartDeleteMode(false);
@@ -3718,6 +3991,10 @@ syncQuestionInputsFromState(true);
 renderContiPages();
 renderMinimap();
 syncContiDOMWithData(true);
+if (pagesContainer) {
+pagesContainer.scrollLeft = 0;
+pagesContainer.scrollTop = 0;
+}
 renderSummaryPage();
 saveData(true);
 goToPage(1);
@@ -3760,6 +4037,7 @@ activeFolderId = null;
 answers = createEmptyAnswers();
 contiData = createEmptyContiData();
 currentFileName = defaultFileName;
+resetLegacyAliasSyncMetaForFolder(null);
 updateCoverFolderBadge();
 }
 
@@ -3771,7 +4049,7 @@ showToast(`'${folder.name}' 폴더가 삭제되었습니다.`);
 
 if (newFolderInput) {
 newFolderInput.addEventListener('keydown', (e) => {
-if (e.key === 'Enter' && !isComposingText) {
+if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229 && !isComposingText) {
 e.preventDefault();
 createNewFolderFromInput();
 }
@@ -3781,13 +4059,24 @@ createNewFolderFromInput();
 function closeAllTitleMemos() {
 document.querySelectorAll('.question-title-wrap.memo-open').forEach(el => {
 el.classList.remove('memo-open');
+const pop = el.querySelector('.title-memo-popover');
+if (pop) pop.scrollTop = 0;
 });
+}
+
+function blurIfFocusedInside(containerEl) {
+if (containerEl && document.activeElement && containerEl.contains(document.activeElement) && typeof document.activeElement.blur === 'function') {
+document.activeElement.blur();
+}
 }
 
 function closeAllAccordionsInSection(sectionEl) {
 if (!sectionEl) return;
 sectionEl.querySelectorAll('.accordion-item.is-open').forEach(item => {
+blurIfFocusedInside(item);
 item.classList.remove('is-open');
+const panel = item.querySelector('.accordion-panel');
+if (panel) panel.inert = true;
 });
 }
 
@@ -3809,19 +4098,27 @@ if (toggleMinimapBtn) toggleMinimapBtn.classList.remove('active');
 currentPage = next;
 document.body.classList.toggle('is-page-0', currentPage === 0);
 document.body.classList.toggle('is-page-7', currentPage === 7);
+document.body.classList.toggle('is-question-page', currentPage >= 1.5 && currentPage <= 6);
 
 document.querySelectorAll('.q-page').forEach(el => {
 const p = parseFloat(el.dataset.page);
 el.classList.remove('is-active', 'is-prev', 'is-next');
 if (p === currentPage) {
 el.classList.add('is-active');
-if (p !== 7) el.scrollTop = 0;
+el.inert = false;
+if (p !== 7) {
+el.scrollTop = 0;
+el.scrollLeft = 0;
+}
 } else if (p < currentPage) {
 el.classList.add('is-prev');
+el.inert = true;
 } else {
 el.classList.add('is-next');
+el.inert = true;
 }
 });
+resetUnintendedHorizontalScroll();
 
 if (currentPage === 0) {
 renderFolderList();
@@ -3832,12 +4129,52 @@ renderSummaryPage();
 if (currentPage === 7) {
 requestAnimationFrame(resizeAllFlowchartInputs);
 } else {
+stopContiPanInertia();
+cancelFlowchartDrag();
 exitFlowchartDeleteMode();
 activeCenterEditor = null;
 updateContiFontSizeButtonState();
 }
 
 };
+
+function resetUnintendedHorizontalScroll() {
+if (window.scrollX !== 0 || window.scrollY !== 0) window.scrollTo(0, 0);
+if (document.documentElement.scrollLeft !== 0) document.documentElement.scrollLeft = 0;
+if (document.documentElement.scrollTop !== 0) document.documentElement.scrollTop = 0;
+if (document.body.scrollLeft !== 0) document.body.scrollLeft = 0;
+if (document.body.scrollTop !== 0) document.body.scrollTop = 0;
+if (pagesViewport) {
+if (pagesViewport.scrollLeft !== 0) pagesViewport.scrollLeft = 0;
+if (pagesViewport.scrollTop !== 0) pagesViewport.scrollTop = 0;
+}
+document.querySelectorAll('.q-page:not(.conti-page)').forEach(el => {
+if (el.scrollLeft !== 0) el.scrollLeft = 0;
+});
+}
+
+window.addEventListener('scroll', resetUnintendedHorizontalScroll, { passive: true });
+if (pagesViewport) {
+pagesViewport.addEventListener('scroll', resetUnintendedHorizontalScroll, { passive: true });
+}
+
+function applyQuestionFontStep(stepIndex) {
+const idx = Number.isInteger(stepIndex)
+? ((stepIndex % QUESTION_FONT_STEPS.length) + QUESTION_FONT_STEPS.length) % QUESTION_FONT_STEPS.length
+: 0;
+questionFontStep = idx;
+document.documentElement.style.setProperty('--q-font-scale', String(QUESTION_FONT_STEPS[idx].scale));
+}
+
+if (questionFontSizeBtn) {
+questionFontSizeBtn.addEventListener('mousedown', (e) => e.preventDefault());
+questionFontSizeBtn.addEventListener('click', () => {
+const nextStep = (questionFontStep + 1) % QUESTION_FONT_STEPS.length;
+applyQuestionFontStep(nextStep);
+saveData(true);
+if (typeof window.__updateStaticCaret === 'function') window.__updateStaticCaret();
+});
+}
 
 if (foldersBtn) foldersBtn.addEventListener('click', () => goToPage(0));
 homeBtn.addEventListener('click', () => goToPage(1));
@@ -3886,6 +4223,9 @@ const wasEmpty = wrapEl.dataset.empty === 'true';
 const isEmpty = (textareaEl.value || '').length === 0;
 wrapEl.dataset.empty = isEmpty ? 'true' : 'false';
 if (wasEmpty && !isEmpty) {
+wrapEl.scrollTop = 0;
+} else if (!wasEmpty && isEmpty) {
+textareaEl.scrollTop = 0;
 wrapEl.scrollTop = 0;
 }
 }
@@ -4018,8 +4358,13 @@ e.stopPropagation();
 closeAllTitleMemos();
 const willOpen = !accItem.classList.contains('is-open');
 container.querySelectorAll('.accordion-item.is-open').forEach(other => {
-if (other !== accItem) other.classList.remove('is-open');
+if (other !== accItem) {
+blurIfFocusedInside(other);
+other.classList.remove('is-open');
+}
 });
+if (!willOpen) blurIfFocusedInside(accItem);
+panel.inert = !willOpen;
 accItem.classList.toggle('is-open', willOpen);
 if (willOpen) {
 boxWrap.scrollTop = 0;
@@ -4056,30 +4401,51 @@ exitFlowchartDeleteMode();
 }
 });
 
-function syncQuestionInputsFromState(forceOverwriteFocused = false) {
-if (forceOverwriteFocused || document.activeElement !== premiseInput) {
-premiseInput.value = answers.premise || '';
-premiseInput._prevVal = premiseInput.value;
-updateAnswerBoxEmptyState(premiseWrap, premiseInput);
+function applySyncedTextareaValue(el, nextVal, forceOverwriteFocused = false) {
+if (!el) return false;
+const target = nextVal || '';
+const isFocused = (document.activeElement === el);
+if (!forceOverwriteFocused && isFocused && isComposingText) return false;
+if (el.value === target) {
+el._prevVal = target;
+el._lastFitVal = target;
+return false;
+}
+let savedStart = null;
+let savedEnd = null;
+let wasAtEnd = false;
+if (isFocused && !forceOverwriteFocused) {
+savedStart = el.selectionStart;
+savedEnd = el.selectionEnd;
+wasAtEnd = (savedStart === el.value.length && savedEnd === el.value.length);
+}
+el.value = target;
+el._prevVal = target;
+el._lastFitVal = target;
+if (isFocused && !forceOverwriteFocused && savedStart !== null) {
+const nextStart = wasAtEnd ? target.length : Math.min(savedStart, target.length);
+const nextEnd = wasAtEnd ? target.length : Math.min(savedEnd, target.length);
+try { el.setSelectionRange(nextStart, nextEnd); } catch (err) {}
+if (typeof window.__updateStaticCaret === 'function') window.__updateStaticCaret();
+}
+return true;
 }
 
-if (forceOverwriteFocused || document.activeElement !== coreSceneInput) {
-coreSceneInput.value = answers.coreScene || '';
-coreSceneInput._prevVal = coreSceneInput.value;
+function syncQuestionInputsFromState(forceOverwriteFocused = false) {
+applySyncedTextareaValue(premiseInput, answers.premise || '', forceOverwriteFocused);
+updateAnswerBoxEmptyState(premiseWrap, premiseInput);
+
+applySyncedTextareaValue(coreSceneInput, answers.coreScene || '', forceOverwriteFocused);
 updateAnswerBoxEmptyState(coreSceneWrap, coreSceneInput);
-}
 
 ['opening', 'ending', 'plot'].forEach(cat => {
 const list = answers[cat] || [];
 list.forEach((val, idx) => {
 const ta = document.querySelector(`textarea[data-sync-key="nq:${cat}:${idx}"]`);
 if (!ta) return;
-if (forceOverwriteFocused || document.activeElement !== ta) {
-ta.value = val || '';
-ta._prevVal = ta.value;
+applySyncedTextareaValue(ta, val || '', forceOverwriteFocused);
 const wrap = ta.closest('.answer-box-wrap');
 if (wrap) updateAnswerBoxEmptyState(wrap, ta);
-}
 const itemEl = ta.closest('.accordion-item');
 if (itemEl) itemEl.classList.toggle('has-answer', (val || '').trim() !== '');
 });
@@ -4107,7 +4473,7 @@ if (!container) return;
 
 const sections = [];
 
-// 0) 0.5페이지: 초기 구상
+// 0) 1.5페이지: 초기 구상
 const premiseText = (answers.premise || '').trim();
 if (premiseText !== '') {
 sections.push({
@@ -4144,7 +4510,7 @@ entries: [{ label: '', orange: false, text: coreText }]
 const plotEntries = QUESTIONS_DATA.plot.items
 .map((item, idx) => ({
 label: item.label,
-orange: false,
+orange: !!item.orange,
 text: (answers.plot[idx] || '').trim()
 }))
 .filter(e => e.text !== '');
@@ -4195,33 +4561,6 @@ ${ent.label ? `<span class="summary-badge ${ent.orange ? 'is-orange' : ''}">${es
 /* =========================================================
 6. 7페이지: 스토리보드 (콘티 노트) UI & 렌더링 로직
 ========================================================= */
-function applyImportedContiData(saved) {
-if (!saved) return;
-if (saved.globalMemo) {
-contiData.globalMemo.title = (saved.globalMemo.title && saved.globalMemo.title !== '전체 구상') ? saved.globalMemo.title : '순서도';
-contiData.globalMemo.content = saved.globalMemo.content || '';
-contiData.globalMemo.flowchart = normalizeFlowchartList(saved.globalMemo.flowchart, contiData.globalMemo.content);
-}
-if (Array.isArray(saved.pages)) {
-saved.pages.forEach((p, idx) => {
-if (idx < CONTI_TOTAL_PAGES) {
-contiData.pages[idx].cuts = p.cuts ? [...p.cuts] : ['', '', '', ''];
-contiData.pages[idx].cutTitles = p.cutTitles ? [...p.cutTitles] : ['', '', '', ''];
-contiData.pages[idx].pageMemo = p.pageMemo || '';
-contiData.pages[idx].marginCutsLeft = p.marginCutsLeft ? [...p.marginCutsLeft] : ['', '', '', ''];
-contiData.pages[idx].marginCutsRight = p.marginCutsRight ? [...p.marginCutsRight] : ['', '', '', ''];
-contiData.pages[idx].topMemo = p.topMemo || '';
-contiData.pages[idx].bottomMemoCenter = p.bottomMemoCenter || '';
-contiData.pages[idx].bottomMemoRight = p.bottomMemoRight || '';
-contiData.pages[idx].fontSizes = p.fontSizes ? [...p.fontSizes] : ['11pt', '11pt', '11pt', '11pt'];
-}
-});
-}
-if (Array.isArray(saved.dividers)) {
-contiData.dividers = [...saved.dividers];
-}
-}
-
 function isMobileOptimizedView() {
 return window.innerWidth <= 768 && !document.body.classList.contains('mobile-a4-mode');
 }
@@ -4232,17 +4571,27 @@ if (fontSizeBtn) fontSizeBtn.disabled = !activeCenterEditor;
 
 function enforceNoOverflow(el, syncKey, updateCallback) {
 el._prevVal = el.value;
-el.addEventListener('input', () => {
-if (!el.classList.contains('editor-area') && !isMobileOptimizedView() && el.scrollHeight > el.clientHeight) {
-el.value = el._prevVal || '';
-return;
-}
+el._lastFitVal = el.value;
+el._prevSelStart = el.value.length;
+el._prevSelEnd = el.value.length;
 
+const recordPrevSel = () => {
+el._prevSelStart = el.selectionStart;
+el._prevSelEnd = el.selectionEnd;
+};
+el.addEventListener('beforeinput', recordPrevSel);
+el.addEventListener('keydown', recordPrevSel);
+el.addEventListener('mouseup', recordPrevSel);
+
+const commitValue = () => {
 const prevValue = el._prevVal || '';
 if (prevValue.length - el.value.length >= 15) {
 saveSnapshotToVault('스토리보드 대량 삭제 전 자동 백업');
 }
 el._prevVal = el.value;
+if (el.classList.contains('editor-area') || isMobileOptimizedView() || el.scrollHeight <= el.clientHeight) {
+el._lastFitVal = el.value;
+}
 if (el.classList.contains('margin-editor')) {
 el.classList.toggle('has-text', el.value.trim() !== '');
 }
@@ -4255,6 +4604,33 @@ markUpdatedAndSync(syncKey, el.value, { isEdit: true, explicitEmpty: el.value.tr
 if (el === activeCenterEditor) {
 updateContiFontSizeButtonState();
 }
+};
+
+el.addEventListener('input', (e) => {
+const prevValue = el._prevVal || '';
+const isMargin = !el.classList.contains('editor-area');
+const isGrowing = el.value.length > prevValue.length;
+if (isMargin && !isMobileOptimizedView() && isGrowing && el.scrollHeight > el.clientHeight) {
+if (e.isComposing) return;
+el.value = prevValue;
+if (typeof el._prevSelStart === 'number') {
+try { el.setSelectionRange(el._prevSelStart, el._prevSelEnd); } catch (err) {}
+}
+if (typeof window.__updateStaticCaret === 'function') window.__updateStaticCaret();
+return;
+}
+commitValue();
+});
+
+el.addEventListener('compositionend', () => {
+const isMargin = !el.classList.contains('editor-area');
+if (isMargin && !isMobileOptimizedView() && el.value.length > (el._lastFitVal || '').length && el.scrollHeight > el.clientHeight) {
+el.value = el._lastFitVal || '';
+const endPos = el.value.length;
+try { el.setSelectionRange(endPos, endPos); } catch (err) {}
+if (typeof window.__updateStaticCaret === 'function') window.__updateStaticCaret();
+commitValue();
+}
 });
 }
 
@@ -4265,7 +4641,7 @@ if (value && value.trim() !== '' && className.includes('margin-editor')) {
 el.classList.add('has-text');
 }
 if (isPrint) {
-el.innerText = value;
+el.textContent = value || '';
 } else {
 el.value = value;
 el._prevVal = value;
@@ -4279,14 +4655,22 @@ return el;
 window.scrollToContiPage = function(pIdx) {
 const targetPage = document.getElementById(`page-sheet-${pIdx}`);
 if (targetPage) {
-targetPage.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+targetPage.scrollIntoView({
+behavior: 'smooth',
+inline: 'center',
+block: isMobileOptimizedView() ? 'start' : 'nearest'
+});
 }
 };
 
 window.scrollToGlobalMemoPage = function() {
 const targetPage = document.getElementById('page-sheet-global-memo');
 if (targetPage) {
-targetPage.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+targetPage.scrollIntoView({
+behavior: 'smooth',
+inline: 'center',
+block: isMobileOptimizedView() ? 'start' : 'nearest'
+});
 }
 };
 
@@ -4312,6 +4696,18 @@ let flowchartDeleteMode = false;
 let flowchartSelectedIndices = new Set();
 let flowchartDragState = null;
 let lastFlowchartTouchTime = 0;
+
+function cancelFlowchartDrag() {
+if (!flowchartDragState) return;
+const state = flowchartDragState;
+flowchartDragState = null;
+document.querySelectorAll('#flowchart-list .flowchart-item').forEach(el => {
+el.classList.remove('flowchart-dragging-source', 'flowchart-drag-over');
+});
+if (state.ghostEl && state.ghostEl.parentNode) {
+state.ghostEl.parentNode.removeChild(state.ghostEl);
+}
+}
 
 function ensureFlowchartArray() {
 if (!contiData.globalMemo) {
@@ -4495,10 +4891,12 @@ flowchartDragState.itemEl.classList.add('flowchart-dragging-source');
 }
 const items = ensureFlowchartArray();
 const fIdx = flowchartDragState.fromIdx;
-const rect = flowchartDragState.itemEl ? flowchartDragState.itemEl.getBoundingClientRect() : { width: 320 };
+const ghostWidth = flowchartDragState.itemEl
+? (flowchartDragState.itemEl.offsetWidth || flowchartDragState.itemEl.getBoundingClientRect().width)
+: 320;
 const ghost = document.createElement('div');
 ghost.className = 'flowchart-drag-ghost';
-ghost.style.width = `${rect.width}px`;
+ghost.style.width = `${ghostWidth}px`;
 
 const numSpan = document.createElement('span');
 numSpan.textContent = `${fIdx + 1}.`;
@@ -4602,7 +5000,7 @@ endPointer();
 });
 
 spanEl.addEventListener('touchcancel', () => {
-if (flowchartDragState) endPointer();
+cancelFlowchartDrag();
 });
 
 spanEl.addEventListener('mousedown', (e) => {
@@ -4612,14 +5010,29 @@ if (Date.now() - lastFlowchartTouchTime < 600) return;
 e.preventDefault();
 startPointer(e.clientX, e.clientY);
 
-const onMouseMove = (moveEv) => movePointer(moveEv.clientX, moveEv.clientY, moveEv);
-const onMouseUp = () => {
+const cleanupMouse = () => {
 window.removeEventListener('mousemove', onMouseMove);
 window.removeEventListener('mouseup', onMouseUp);
+window.removeEventListener('blur', onBlurCancel);
+};
+const onMouseMove = (moveEv) => {
+if (typeof moveEv.buttons === 'number' && moveEv.buttons === 0) {
+onMouseUp();
+return;
+}
+movePointer(moveEv.clientX, moveEv.clientY, moveEv);
+};
+const onMouseUp = () => {
+cleanupMouse();
 endPointer();
+};
+const onBlurCancel = () => {
+cleanupMouse();
+cancelFlowchartDrag();
 };
 window.addEventListener('mousemove', onMouseMove);
 window.addEventListener('mouseup', onMouseUp);
+window.addEventListener('blur', onBlurCancel);
 });
 }
 
@@ -4632,9 +5045,7 @@ const existingInputs = listEl.querySelectorAll('.flowchart-input');
 if (!forceRebuild && !flowchartDeleteMode && existingInputs.length === items.length) {
 existingInputs.forEach((inp, idx) => {
 const it = items[idx] || { text: '', strike: false };
-if (forceOverwriteFocused || document.activeElement !== inp) {
-if (inp.value !== (it.text || '')) inp.value = it.text || '';
-inp._prevVal = inp.value;
+if (applySyncedTextareaValue(inp, it.text || '', forceOverwriteFocused)) {
 autoResizeFlowchartInput(inp);
 }
 inp.classList.toggle('flowchart-strikethrough', Boolean(it.strike && (it.text || '').trim()));
@@ -4642,6 +5053,18 @@ inp.readOnly = false;
 });
 updateFlowchartDeleteButtonUI();
 return;
+}
+
+let prevFocusedIdx = null;
+let prevSelStart = null;
+let prevSelEnd = null;
+if (!forceOverwriteFocused && !flowchartDeleteMode && document.activeElement && listEl.contains(document.activeElement) && document.activeElement.classList.contains('flowchart-input')) {
+const parsedIdx = parseInt(document.activeElement.dataset.fcIdx, 10);
+if (!isNaN(parsedIdx)) {
+prevFocusedIdx = parsedIdx;
+prevSelStart = document.activeElement.selectionStart;
+prevSelEnd = document.activeElement.selectionEnd;
+}
 }
 
 listEl.innerHTML = '';
@@ -4696,6 +5119,16 @@ listEl.appendChild(row);
 if (listEl.isConnected) autoResizeFlowchartInput(input);
 });
 
+if (prevFocusedIdx !== null && listEl.isConnected) {
+const nextFocusEl = listEl.querySelector(`.flowchart-input[data-fc-idx="${Math.min(prevFocusedIdx, Math.max(0, items.length - 1))}"]`);
+if (nextFocusEl) {
+nextFocusEl.focus();
+const maxLen = nextFocusEl.value.length;
+const s = typeof prevSelStart === 'number' ? Math.min(prevSelStart, maxLen) : maxLen;
+const e = typeof prevSelEnd === 'number' ? Math.min(prevSelEnd, maxLen) : maxLen;
+try { nextFocusEl.setSelectionRange(s, e); } catch (err) {}
+}
+}
 if (!listEl.isConnected) requestAnimationFrame(resizeAllFlowchartInputs);
 updateFlowchartDeleteButtonUI();
 }
@@ -4836,6 +5269,12 @@ centerEditor.style.fontSize = savedFontSize;
 if (!isPrint) {
 centerEditor.dataset.pageIdx = pIdx;
 centerEditor.dataset.cutIdx = cIdx;
+cutBox.addEventListener('mousedown', (e) => {
+if (e.target === cutBox) {
+e.preventDefault();
+centerEditor.focus();
+}
+});
 }
 cutBox.appendChild(centerEditor);
 
@@ -4890,7 +5329,7 @@ return pageSheet;
 function renderContiPages() {
 pagesContainer.innerHTML = '';
 
-// 0페이지: 전체 구상 단일 페이지
+// 0페이지: 순서도 단일 페이지
 pagesContainer.appendChild(createContiGlobalMemoPageDOM());
 const globalSpacer = document.createElement('div');
 globalSpacer.className = 'main-divider-container';
@@ -4943,10 +5382,7 @@ targetVal = contiData.pages[pIdx].marginCutsRight[cIdx] || '';
 }
 }
 
-if (forceOverwriteFocused || (document.activeElement !== el && el.value !== targetVal)) {
-el.value = targetVal;
-el._prevVal = targetVal;
-}
+applySyncedTextareaValue(el, targetVal, forceOverwriteFocused);
 if (el.classList.contains('margin-editor')) {
 el.classList.toggle('has-text', (el.value || '').trim() !== '');
 }
@@ -4963,14 +5399,42 @@ if (activeModalTarget) {
 const { pageIdx, cutIdx } = activeModalTarget;
 if (pageIdx === 'global') {
 if (document.activeElement !== modalTitleInput) modalTitleInput.value = contiData.globalMemo.title || '순서도';
-if (document.activeElement !== modalTextarea) modalTextarea.value = contiData.globalMemo.content || '';
+applySyncedTextareaValue(modalTextarea, contiData.globalMemo.content || '', forceOverwriteFocused);
 } else if (cutIdx === 'pagememo') {
-if (document.activeElement !== modalTextarea) modalTextarea.value = contiData.pages[pageIdx].pageMemo || '';
+applySyncedTextareaValue(modalTextarea, contiData.pages[pageIdx].pageMemo || '', forceOverwriteFocused);
 }
 }
 
 renderFlowchartList(forceOverwriteFocused, false);
 updateMinimapState();
+}
+
+if (minimapList) {
+minimapList.addEventListener('scroll', () => {
+if (customTooltip) customTooltip.classList.remove('show');
+}, { passive: true });
+}
+
+function showMinimapTooltip(anchorEl, titleText, memoText) {
+const rect = anchorEl.getBoundingClientRect();
+const hasMemo = (memoText || '').trim() !== '';
+customTooltip.innerHTML = `<div class="tt-page-num ${hasMemo ? 'has-memo' : 'no-border'}">${escapeHtml(titleText)}</div>` +
+(hasMemo ? `<div class="tt-memo">${escapeHtml(memoText)}</div>` : '');
+customTooltip.style.left = `${rect.left + rect.width / 2}px`;
+customTooltip.style.top = `${rect.bottom}px`;
+customTooltip.classList.add('show');
+
+const ttRect = customTooltip.getBoundingClientRect();
+const halfW = ttRect.width / 2;
+const minCenter = halfW + 10;
+const maxCenter = window.innerWidth - halfW - 10;
+let centerX = rect.left + rect.width / 2;
+if (minCenter <= maxCenter) {
+centerX = Math.max(minCenter, Math.min(maxCenter, centerX));
+} else {
+centerX = window.innerWidth / 2;
+}
+customTooltip.style.left = `${centerX}px`;
 }
 
 function renderMinimap() {
@@ -4994,14 +5458,7 @@ memoBadge.innerText = '순서도';
 memoItem.appendChild(memoBadge);
 
 memoItem.addEventListener('mouseenter', () => {
-const rect = memoItem.getBoundingClientRect();
-const summaryText = getFlowchartSummaryText(ensureFlowchartArray());
-const hasMemo = summaryText !== '';
-customTooltip.innerHTML = `<div class="tt-page-num ${hasMemo ? 'has-memo' : 'no-border'}">순서도</div>` +
-(hasMemo ? `<div class="tt-memo">${escapeHtml(summaryText)}</div>` : '');
-customTooltip.style.left = `${rect.left + rect.width / 2}px`;
-customTooltip.style.top = `${rect.bottom}px`;
-customTooltip.classList.add('show');
+showMinimapTooltip(memoItem, '순서도', getFlowchartSummaryText(ensureFlowchartArray()));
 });
 memoItem.addEventListener('mouseleave', () => customTooltip.classList.remove('show'));
 
@@ -5048,20 +5505,14 @@ badge.innerText = `${pIdx + 1}p`;
 item.appendChild(badge);
 
 item.addEventListener('mouseenter', () => {
-const rect = item.getBoundingClientRect();
-const curMemo = contiData.pages[pIdx].pageMemo || '';
-const hasMemo = curMemo.trim() !== '';
-customTooltip.innerHTML = `<div class="tt-page-num ${hasMemo ? 'has-memo' : 'no-border'}">${pIdx + 1}p</div>` +
-(hasMemo ? `<div class="tt-memo">${escapeHtml(curMemo)}</div>` : '');
-customTooltip.style.left = `${rect.left + rect.width / 2}px`;
-customTooltip.style.top = `${rect.bottom}px`;
-customTooltip.classList.add('show');
+showMinimapTooltip(item, `${pIdx + 1}p`, contiData.pages[pIdx].pageMemo || '');
 });
 
 item.addEventListener('mouseleave', () => customTooltip.classList.remove('show'));
 
 item.addEventListener('click', (e) => {
 e.preventDefault();
+customTooltip.classList.remove('show');
 scrollToContiPage(pIdx);
 });
 
@@ -5119,7 +5570,9 @@ cutDots[cIdx].classList.toggle('filled', text.trim() !== '');
 function openContiModal(pageIdx, cutIdx, defaultTitle, initialContent) {
 activeModalTarget = { pageIdx, cutIdx };
 modalTitleInput.value = defaultTitle;
-modalTextarea.value = initialContent;
+modalTextarea.value = initialContent || '';
+modalTextarea._prevVal = modalTextarea.value;
+modalTextarea.scrollTop = 0;
 modalTitleInput.readOnly = (cutIdx === 'pagememo');
 editorModal.classList.add('show');
 setTimeout(() => modalTextarea.focus(), 50);
@@ -5136,19 +5589,19 @@ const printContainer = document.getElementById('print-container');
 printContainer.innerHTML = '';
 
 const memoPage = document.createElement('div');
-memoPage.className = 'print-sheet';
+memoPage.className = 'print-sheet print-flowchart-sheet';
 memoPage.style.padding = '25mm 24mm';
 const flowPrintHtml = ensureFlowchartArray()
 .map((it, idx) => {
 const txt = ((it && it.text) || '').trim();
 if (!txt) return '';
-const strikeStyle = it.strike ? 'text-decoration:line-through; color:#888;' : '';
+const strikeStyle = it.strike ? 'text-decoration:line-through; color:#777;' : 'color:#000;';
 return `<div style="display:flex; gap:8px; margin-bottom:8px; font-family:var(--font-serif); font-size:11pt; line-height:1.6;"><span style="min-width:26px; text-align:right; color:#555;">${idx + 1}.</span><span style="flex:1; white-space:pre-wrap; word-break:break-word; ${strikeStyle}">${escapeHtml(it.text)}</span></div>`;
 })
 .filter(Boolean)
 .join('');
 memoPage.innerHTML = `
-<div class="print-global-title">${escapeHtml(currentFileName || '무제')} - 순서도</div>
+<div class="print-global-title" style="color:#000;">${escapeHtml(currentFileName || '무제')} - 순서도</div>
 <div style="flex:1; width:100%;">${flowPrintHtml}</div>
 `;
 printContainer.appendChild(memoPage);
@@ -5194,38 +5647,157 @@ return Array.isArray(c.pages) && c.pages.some(p =>
 );
 }
 
-function saveData(immediate = false) {
-const payload = {
+function buildLocalSavePayload() {
+return {
 savedAt: Date.now(),
 currentFileName,
 activeFolderId,
 folders,
 deletedFolderIds,
-theme: document.documentElement.getAttribute('data-theme') || 'light'
+theme: document.documentElement.getAttribute('data-theme') || 'light',
+questionFontStep
 };
-
-try {
-localStorage.setItem('nsb_unified_backup', JSON.stringify(payload));
-} catch (e) {}
-
-saveToDB('nsb_crdt_timestamps', fieldTimestamps);
-saveToDB('nsb_sync_base_values', syncBaseValues);
-saveToDB('nsb_explicit_delete_flags', explicitDeleteFlags);
-saveToDB('nsb_field_vectors', fieldVectors);
-
-if (saveTimeout) clearTimeout(saveTimeout);
-if (immediate) return saveToDB('nsb_app_data', payload);
-saveTimeout = setTimeout(() => { saveToDB('nsb_app_data', payload); }, 250);
 }
 
+function flushSaveDataNow(includeYDoc = false) {
+if (!isAppInitialized || isWipingInProgress) return Promise.resolve(false);
+if (saveTimeout) { clearTimeout(saveTimeout); saveTimeout = null; }
+if (saveMaxWaitTimer) { clearTimeout(saveMaxWaitTimer); saveMaxWaitTimer = null; }
+hasPendingSave = false;
+
+const payload = buildLocalSavePayload();
+try {
+localStorage.setItem('nsb_unified_backup', JSON.stringify(payload));
+} catch (e) {
+try { localStorage.removeItem('nsb_unified_backup'); } catch (err) {}
+}
+
+const batch = {
+nsb_app_data: payload,
+nsb_crdt_timestamps: fieldTimestamps,
+nsb_sync_base_values: syncBaseValues,
+nsb_explicit_delete_flags: explicitDeleteFlags,
+nsb_field_vectors: fieldVectors,
+nsb_field_ancestors: fieldAncestors,
+nsb_unsynced_keys: Array.from(unsyncedEditKeys)
+};
+
+if (includeYDoc && ydoc && Y && ydocSaveTimer) {
+clearTimeout(ydocSaveTimer);
+ydocSaveTimer = null;
+try {
+batch.nsb_ydoc_binary = Array.from(Y.encodeStateAsUpdate(ydoc));
+} catch (e) {}
+}
+
+return saveManyToDB(batch);
+}
+
+function saveData(immediate = false) {
+if (!isAppInitialized || isWipingInProgress) return Promise.resolve(false);
+if (immediate) return flushSaveDataNow(false);
+
+hasPendingSave = true;
+if (saveTimeout) clearTimeout(saveTimeout);
+saveTimeout = setTimeout(() => {
+flushSaveDataNow(false);
+}, 300);
+
+if (!saveMaxWaitTimer) {
+saveMaxWaitTimer = setTimeout(() => {
+if (hasPendingSave) flushSaveDataNow(false);
+}, 2000);
+}
+}
+
+function flushPendingOnLeave() {
+if (!isAppInitialized || isWipingInProgress) return;
+if (hasPendingSave || ydocSaveTimer) {
+flushSaveDataNow(true);
+}
+}
+
+let lastResumeSyncTime = 0;
 document.addEventListener('visibilitychange', () => {
-if (document.visibilityState === 'hidden') saveData(true);
+if (document.visibilityState === 'hidden') {
+flushPendingOnLeave();
+} else if (document.visibilityState === 'visible') {
+const now = Date.now();
+if (currentRoomHash && currentCryptoKey && !isWipingInProgress && (now - lastResumeSyncTime > 5000)) {
+lastResumeSyncTime = now;
+if (typeof Peer === 'undefined' || typeof mqtt === 'undefined') {
+startDualSyncSession();
+} else {
+if (!isAnyMqttBrokerConnected()) {
+destroyMqttRelaySession();
+startMqttRelaySession();
+} else {
+sendMqttHelloAndState();
+}
+if (peerInstance && peerInstance.disconnected && !peerInstance.destroyed) {
+try { peerInstance.reconnect(); } catch (e) {}
+}
+connectToOtherSlots();
+}
+}
+}
 });
-window.addEventListener('pagehide', () => { saveData(true); });
+window.addEventListener('pagehide', flushPendingOnLeave);
+window.addEventListener('beforeunload', flushPendingOnLeave);
 
 (function initMidlineEllipsisAutoReplace() {
 const MIDLINE_ELLIPSIS = '\u22EF';
+let isReplacing = false;
+
+function tryReplaceEllipsis(target, origEvent) {
+if (isReplacing || !target || target.tagName !== 'TEXTAREA' || target.readOnly || target.disabled) return;
+const start = target.selectionStart;
+const end = target.selectionEnd;
+if (start === null || start !== end) return;
+
+const val = target.value;
+const before = val.slice(0, start);
+let replaceLen = 0;
+
+if (before.endsWith('...')) replaceLen = 3;
+else if (before.endsWith('\u2026')) replaceLen = 1;
+if (replaceLen === 0) return;
+
+const replaceStart = start - replaceLen;
+const expectedVal = val.slice(0, replaceStart) + MIDLINE_ELLIPSIS + val.slice(end);
+
+isReplacing = true;
+let usedExec = false;
+try {
+target.setSelectionRange(replaceStart, end);
+if (typeof document.execCommand === 'function') {
+usedExec = document.execCommand('insertText', false, MIDLINE_ELLIPSIS) && target.value === expectedVal;
+}
+} catch (err) {
+usedExec = false;
+} finally {
+isReplacing = false;
+}
+
+if (usedExec) {
+if (origEvent && origEvent.type === 'input') origEvent.stopImmediatePropagation();
+return;
+}
+
+if (typeof target.setRangeText === 'function') {
+target.setRangeText(MIDLINE_ELLIPSIS, replaceStart, end, 'end');
+} else {
+target.value = expectedVal;
+const newPos = replaceStart + MIDLINE_ELLIPSIS.length;
+target.setSelectionRange(newPos, newPos);
+}
+if (origEvent && origEvent.type === 'compositionend') {
+target.dispatchEvent(new Event('input', { bubbles: true }));
+}
+}
+
 document.addEventListener('input', (e) => {
+if (isReplacing) return;
 const target = e.target;
 if (!target || target.tagName !== 'TEXTAREA') return;
 if (e.isComposing) return;
@@ -5237,23 +5809,17 @@ const allowedTypes = [
 'insertFromComposition'
 ];
 if (e.inputType && !allowedTypes.includes(e.inputType)) return;
+tryReplaceEllipsis(target, e);
+}, true);
 
-const start = target.selectionStart;
-const end = target.selectionEnd;
-if (start === null || start !== end) return;
-
-const val = target.value;
-const before = val.slice(0, start);
-let replaceLen = 0;
-
-if (before.endsWith('...')) replaceLen = 3;
-else if (before.endsWith('\u2026')) replaceLen = 1;
-
-if (replaceLen > 0) {
-target.value = val.slice(0, start - replaceLen) + MIDLINE_ELLIPSIS + val.slice(end);
-const newPos = start - replaceLen + MIDLINE_ELLIPSIS.length;
-target.setSelectionRange(newPos, newPos);
+document.addEventListener('compositionend', (e) => {
+const target = e.target;
+if (!target || target.tagName !== 'TEXTAREA') return;
+setTimeout(() => {
+if (document.activeElement === target && !isComposingText) {
+tryReplaceEllipsis(target, e);
 }
+}, 0);
 }, true);
 })();
 
@@ -5271,19 +5837,46 @@ theme: document.documentElement.getAttribute('data-theme') || 'light'
 };
 }
 
-async function saveSnapshotToVault(reason, force = false) {
-try {
-if (!force && !hasMeaningfulData()) return;
-const now = Date.now();
-if (!force && (now - lastAutoSnapshotTime < 15000)) return;
-
-const cloned = getSnapshotDataObject();
-if (!force && snapshotVault.length > 0) {
-const prev = snapshotVault[0].data;
-if (JSON.stringify(prev.folders) === JSON.stringify(cloned.folders)) return;
+async function persistVaultWithTrim() {
+if (snapshotVault.length > MAX_VAULT_SNAPSHOTS) {
+snapshotVault = snapshotVault.slice(0, MAX_VAULT_SNAPSHOTS);
+}
+let ok = await saveToDB('nsb_snapshot_vault', snapshotVault);
+while (!ok && snapshotVault.length > 1) {
+snapshotVault.pop();
+ok = await saveToDB('nsb_snapshot_vault', snapshotVault);
+}
+if (!ok) {
+snapshotVault = [];
+lastVaultFoldersJson = '';
+}
+return ok;
 }
 
-lastAutoSnapshotTime = now;
+async function saveSnapshotToVault(reason, force = false, options = {}) {
+try {
+if (isWipingInProgress) return false;
+const reasonStr = reason || '자동 백업';
+const isDestructive = !force && reasonStr.includes('삭제');
+const isSyncBurstReason = force && (reasonStr.startsWith('동기화 ') || reasonStr.startsWith('양쪽 기기 '));
+if (!force && !hasMeaningfulData()) return false;
+
+const now = Date.now();
+if (!force && !isDestructive && (now - lastAutoSnapshotTime < 15000)) return false;
+if (isSyncBurstReason && reasonStr === lastVaultReason && (now - lastVaultReasonTime < 1500)) return false;
+
+const cloned = getSnapshotDataObject();
+const foldersJson = JSON.stringify(cloned.folders);
+if (!options.allowDuplicate && snapshotVault.length > 0) {
+const prevJson = lastVaultFoldersJson || JSON.stringify(snapshotVault[0].data.folders);
+if (prevJson === foldersJson) return false;
+}
+
+if (!force && !isDestructive) lastAutoSnapshotTime = now;
+lastVaultReason = reasonStr;
+lastVaultReasonTime = now;
+lastVaultFoldersJson = foldersJson;
+
 let totalCuts = 0;
 cloned.folders.forEach(f => {
 if (f.contiData && Array.isArray(f.contiData.pages)) {
@@ -5296,14 +5889,15 @@ f.contiData.pages.forEach(cp => {
 snapshotVault.unshift({
 id: 'snap_' + now + '_' + Math.random().toString(36).slice(2, 6),
 timestamp: now,
-reason: reason || '자동 백업',
+reason: reasonStr,
 summary: `폴더: ${cloned.folders.length}개 · 총 스토리보드: ${totalCuts}컷`,
 data: cloned
 });
 
-if (snapshotVault.length > 30) snapshotVault = snapshotVault.slice(0, 30);
-await saveToDB('nsb_snapshot_vault', snapshotVault);
-} catch (e) {}
+return await persistVaultWithTrim();
+} catch (e) {
+return false;
+}
 }
 
 window.openVaultModal = function() {
@@ -5316,7 +5910,7 @@ document.getElementById('vault-modal').classList.remove('show');
 };
 
 window.createManualSnapshot = async function() {
-await saveSnapshotToVault('수동 백업 저장', true);
+await saveSnapshotToVault('수동 백업 저장', true, { allowDuplicate: true });
 renderVaultList();
 showToast('현재 상태가 금고에 백업되었습니다.');
 };
@@ -5334,10 +5928,10 @@ const timeStr = `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padSt
 return `
 <div class="vault-item">
 <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
-<span style="font-size: 0.82rem; font-weight: 700; color: var(--primary-color);">[${timeStr}] ${snap.reason}</span>
+<span style="font-size: 0.82rem; font-weight: 700; color: var(--primary-color);">[${timeStr}] ${escapeHtml(snap.reason || '자동 백업')}</span>
 <button type="button" class="btn-primary-action" style="padding: 4px 10px; font-size: 0.75rem;" onclick="restoreFromVault(${idx})">이 시점으로 복원</button>
 </div>
-<div style="font-size: 0.75rem; color: var(--sub-text);">${snap.summary || ''}</div>
+<div style="font-size: 0.75rem; color: var(--sub-text);">${escapeHtml(snap.summary || '')}</div>
 </div>
 `;
 }).join('');
@@ -5374,7 +5968,12 @@ answers = createEmptyAnswers();
 contiData = createEmptyContiData();
 currentFileName = defaultFileName;
 }
+resetLegacyAliasSyncMetaForFolder(activeFolderId);
 updateCoverFolderBadge();
+if (editorModal.classList.contains('show')) {
+editorModal.classList.remove('show');
+activeModalTarget = null;
+}
 
 if (d.theme) setAppTheme(d.theme);
 
@@ -5382,6 +5981,18 @@ const ts = restoreTimestamp || getNextLogicalTimestamp();
 fieldTimestamps = { '__DOC_LAST_MODIFIED__': ts };
 syncBaseValues = {};
 explicitDeleteFlags = {};
+unsyncedEditKeys.clear();
+lastLocalEditTimeByKey = {};
+pendingRemoteFlowcharts = {};
+pendingRemoteEntries = {};
+if (pendingFlowchartRetryTimer) {
+clearTimeout(pendingFlowchartRetryTimer);
+pendingFlowchartRetryTimer = null;
+}
+if (pendingEntryRetryTimer) {
+clearTimeout(pendingEntryRetryTimer);
+pendingEntryRetryTimer = null;
+}
 
 const allEntries = buildAllEntriesFromAppData(true);
 Object.keys(allEntries).forEach(k => {
@@ -5403,21 +6014,83 @@ renderMinimap();
 syncContiDOMWithData(true);
 }
 
+async function rebuildYDocFromLocal(restoreTs, skipVectorBump = false) {
+if (ydocSaveTimer) { clearTimeout(ydocSaveTimer); ydocSaveTimer = null; }
+if (yjsBroadcastTimer) { clearTimeout(yjsBroadcastTimer); yjsBroadcastTimer = null; }
+if (mqttDirectDebounceTimer) { clearTimeout(mqttDirectDebounceTimer); mqttDirectDebounceTimer = null; }
+pendingDeltaQueue = {};
+pendingYjsUpdates = [];
+
+if (Y) {
+if (ydoc) { try { ydoc.destroy(); } catch (e) {} ydoc = null; yStoreMap = null; }
+ydoc = new Y.Doc();
+yStoreMap = ydoc.getMap('butterflyNoteCRDT');
+bindYDocEvents(ydoc);
+populateYDocFromLocal(true, restoreTs, skipVectorBump);
+if (ydocSaveTimer) { clearTimeout(ydocSaveTimer); ydocSaveTimer = null; }
+try {
+await saveToDB('nsb_ydoc_binary', Array.from(Y.encodeStateAsUpdate(ydoc)));
+} catch (e) {}
+} else {
+populateYDocFromLocal(true, restoreTs, skipVectorBump);
+await clearDB('nsb_ydoc_binary');
+}
+}
+
 window.restoreFromVault = async function(index) {
+if (isRestoringFromVault || isWipingInProgress) return;
 const snap = snapshotVault[index];
 if (!snap || !snap.data) return;
 
+const d = new Date(snap.timestamp);
+const timeLabel = `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+if (!confirm(`[${timeLabel}] ${snap.reason || '백업'} 시점으로 복원하시겠습니까?\n(현재 상태는 자동으로 금고에 백업되며, 연결된 기기에도 복원 내용이 동기화됩니다.)`)) {
+return;
+}
+
+isRestoringFromVault = true;
+try {
 closeVaultModal();
-await saveSnapshotToVault('복원 직전 자동 백업', true);
+await saveSnapshotToVault('복원 직전 자동 백업', true, { allowDuplicate: true });
 
 const restoreTs = getNextLogicalTimestamp() + 10;
 const restoredSnapshot = JSON.parse(JSON.stringify(snap.data));
+const restoredIds = new Set();
+if (Array.isArray(restoredSnapshot.folders)) {
+restoredSnapshot.folders.forEach(rf => {
+if (!rf || !rf.id) return;
+restoredIds.add(String(rf.id));
+rf.createdAt = restoreTs;
+rf.nameUpdatedAt = Math.max(Number(rf.nameUpdatedAt) || 0, restoreTs);
+});
+}
+const nextDeleted = Object.assign({}, deletedFolderIds, restoredSnapshot.deletedFolderIds || {});
+restoredIds.forEach(id => { delete nextDeleted[id]; });
+folders.forEach(f => {
+if (!restoredIds.has(String(f.id))) {
+nextDeleted[f.id] = restoreTs;
+}
+});
+restoredSnapshot.deletedFolderIds = nextDeleted;
+
 applyFullRestoreSnapshotData(restoredSnapshot, restoreTs);
 
+await rebuildYDocFromLocal(restoreTs, false);
 await saveData(true);
-populateYDocFromLocal(true, restoreTs);
+const forceRestoreMsg = {
+type: 'force_restore',
+msgId: createSyncMsgId(),
+snapshot: getSnapshotDataObject(),
+restoreTs,
+state: buildCrdtStateMap()
+};
+getAllOpenConnections().forEach(conn => { sendEncryptedP2P(conn, forceRestoreMsg); });
+broadcastMqttMessage(forceRestoreMsg);
 broadcastDirectSnapshot();
 showToast('선택한 시점으로 복원 및 동기화 완료!');
+} finally {
+isRestoringFromVault = false;
+}
 };
 
 /* =========================================================
@@ -5499,9 +6172,11 @@ highestKnownTimestamp = ts;
 }
 
 function persistCausalSyncMeta() {
-saveToDB('nsb_field_vectors', fieldVectors);
-saveToDB('nsb_field_ancestors', fieldAncestors);
-saveToDB('nsb_unsynced_keys', Array.from(unsyncedEditKeys));
+saveManyToDB({
+nsb_field_vectors: fieldVectors,
+nsb_field_ancestors: fieldAncestors,
+nsb_unsynced_keys: Array.from(unsyncedEditKeys)
+});
 }
 
 function isSingleLineFieldKey(key) {
@@ -5546,7 +6221,7 @@ return { value: chosen, vc: mergedVC, isCombined: false, deferred: false };
 }
 
 const lastLocalEdit = lastLocalEditTimeByKey[key] || 0;
-if (Date.now() - lastLocalEdit < 1500 || isComposingText) {
+if (Date.now() - lastLocalEdit < 1500 || (isComposingText && isKeyCurrentlyFocused(key))) {
 return { value: lRaw, vc: lVC, isCombined: false, deferred: true };
 }
 
@@ -5692,6 +6367,24 @@ let mqttHeartbeatTimer = null;
 let mqttDirectDebounceTimer = null;
 let pendingDeltaQueue = {};
 let lastReceivedMsgHash = '';
+let recentReceivedMsgIds = [];
+const recentReceivedMsgIdSet = new Set();
+
+function createSyncMsgId() {
+return `${myDeviceId || 'dev'}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+}
+
+function hasSeenSyncMsgId(msgId) {
+if (!msgId) return false;
+if (recentReceivedMsgIdSet.has(msgId)) return true;
+recentReceivedMsgIdSet.add(msgId);
+recentReceivedMsgIds.push(msgId);
+if (recentReceivedMsgIds.length > 150) {
+const oldId = recentReceivedMsgIds.shift();
+recentReceivedMsgIdSet.delete(oldId);
+}
+return false;
+}
 
 const MQTT_BROKERS = [
 'wss://broker.emqx.io:8084/mqtt',
@@ -5883,7 +6576,11 @@ return uint8ToBase64(combined);
 }
 
 const cipher = streamCipherTransform(uint8Data, keyObj.fallbackKeyBytes, iv);
-const tag = pureJsSha256Bytes(new Uint8Array([...keyObj.fallbackKeyBytes, ...iv, ...uint8Data])).slice(0, 8);
+const tagInput = new Uint8Array(keyObj.fallbackKeyBytes.length + iv.length + uint8Data.length);
+tagInput.set(keyObj.fallbackKeyBytes, 0);
+tagInput.set(iv, keyObj.fallbackKeyBytes.length);
+tagInput.set(uint8Data, keyObj.fallbackKeyBytes.length + iv.length);
+const tag = pureJsSha256Bytes(tagInput).slice(0, 8);
 const combined = new Uint8Array(12 + 8 + cipher.length);
 combined.set(iv, 0);
 combined.set(tag, 12);
@@ -5899,14 +6596,21 @@ async function decryptPayload(base64Str) {
 if (!currentCryptoKey || !base64Str) return null;
 
 if (base64Str.startsWith('FB:')) {
+try {
 const raw = base64ToUint8(base64Str.slice(3));
+if (raw.length < 20) return null;
 const iv = raw.slice(0, 12);
 const tag = raw.slice(12, 20);
 const cipher = raw.slice(20);
 const plain = streamCipherTransform(cipher, currentCryptoKey.fallbackKeyBytes, iv);
-const expectedTag = pureJsSha256Bytes(new Uint8Array([...currentCryptoKey.fallbackKeyBytes, ...iv, ...plain])).slice(0, 8);
+const tagInput = new Uint8Array(currentCryptoKey.fallbackKeyBytes.length + iv.length + plain.length);
+tagInput.set(currentCryptoKey.fallbackKeyBytes, 0);
+tagInput.set(iv, currentCryptoKey.fallbackKeyBytes.length);
+tagInput.set(plain, currentCryptoKey.fallbackKeyBytes.length + iv.length);
+const expectedTag = pureJsSha256Bytes(tagInput).slice(0, 8);
 for (let i = 0; i < 8; i++) if (tag[i] !== expectedTag[i]) return null;
 return plain;
+} catch (e) { return null; }
 }
 
 if (currentCryptoKey.subtleKey && window.crypto && window.crypto.subtle) {
@@ -5982,12 +6686,32 @@ updateSyncStatusUI('waiting', `보안 채널 연결 중... (슬롯 ${currentSlot
 }
 }
 
+let ydocSaveTimer = null;
+let pendingYjsUpdates = [];
+let yjsBroadcastTimer = null;
+
 async function executeLocalWipeFromRemote() {
 if (isWipingInProgress) return;
 isWipingInProgress = true;
 isApplyingRemoteSync = true;
 
 try {
+if (saveTimeout) { clearTimeout(saveTimeout); saveTimeout = null; }
+if (saveMaxWaitTimer) { clearTimeout(saveMaxWaitTimer); saveMaxWaitTimer = null; }
+hasPendingSave = false;
+lastVaultFoldersJson = '';
+if (ydocSaveTimer) { clearTimeout(ydocSaveTimer); ydocSaveTimer = null; }
+if (yjsBroadcastTimer) { clearTimeout(yjsBroadcastTimer); yjsBroadcastTimer = null; }
+if (mqttDirectDebounceTimer) { clearTimeout(mqttDirectDebounceTimer); mqttDirectDebounceTimer = null; }
+if (pendingFlowchartRetryTimer) { clearTimeout(pendingFlowchartRetryTimer); pendingFlowchartRetryTimer = null; }
+if (pendingEntryRetryTimer) { clearTimeout(pendingEntryRetryTimer); pendingEntryRetryTimer = null; }
+pendingDeltaQueue = {};
+pendingYjsUpdates = [];
+pendingRemoteFlowcharts = {};
+pendingRemoteEntries = {};
+recentReceivedMsgIds = [];
+recentReceivedMsgIdSet.clear();
+
 if (document.activeElement && typeof document.activeElement.blur === 'function') {
 document.activeElement.blur();
 }
@@ -6013,6 +6737,7 @@ fieldAncestors = {};
 unsyncedEditKeys.clear();
 syncBaseValues = {};
 explicitDeleteFlags = {};
+lastLocalEditTimeByKey = {};
 snapshotVault = [];
 
 if (editorModal.classList.contains('show')) {
@@ -6022,13 +6747,15 @@ activeModalTarget = null;
 
 try { localStorage.removeItem('nsb_unified_backup'); } catch (e) {}
 await clearDB('nsb_app_data');
-await saveToDB('nsb_crdt_timestamps', {});
-await saveToDB('nsb_field_vectors', {});
-await saveToDB('nsb_field_ancestors', {});
-await saveToDB('nsb_unsynced_keys', []);
-await saveToDB('nsb_sync_base_values', {});
-await saveToDB('nsb_explicit_delete_flags', {});
-await saveToDB('nsb_snapshot_vault', []);
+await saveManyToDB({
+nsb_crdt_timestamps: {},
+nsb_field_vectors: {},
+nsb_field_ancestors: {},
+nsb_unsynced_keys: [],
+nsb_sync_base_values: {},
+nsb_explicit_delete_flags: {},
+nsb_snapshot_vault: []
+});
 await clearDB('nsb_ydoc_binary');
 
 if (Y) {
@@ -6055,16 +6782,38 @@ updateSyncStatusUI('error', '보안 체크아웃(Kill Switch)됨 · 모든 데�
 showToast('원격 보안 체크아웃으로 모든 노트가 초기화되었습니다.');
 }
 
-let ydocSaveTimer = null;
 function bindYDocEvents(targetDoc) {
 if (!targetDoc || !Y) return;
-targetDoc.on('update', async (update, origin) => {
+const targetMap = targetDoc.getMap('butterflyNoteCRDT');
+
+targetMap.observe((event, transaction) => {
+if (ydoc !== targetDoc || isWipingInProgress) return;
+if (transaction.origin !== 'remote') return;
+
+if (targetMap.has('__KILL_SWITCH__')) {
+const ks = targetMap.get('__KILL_SWITCH__');
+if (ks && ks.action === 'WIPE_ALL' && ks.by !== myDeviceId) {
+executeLocalWipeFromRemote();
+return;
+}
+}
+
+const changedEntries = {};
+event.keysChanged.forEach((key) => {
+if (targetMap.has(key)) changedEntries[key] = targetMap.get(key);
+});
+if (Object.keys(changedEntries).length > 0) {
+applyMergedMapToLocal(changedEntries);
+}
+});
+
+targetDoc.on('update', (update, origin) => {
 if (ydoc !== targetDoc || isWipingInProgress) return;
 
 if (origin === 'remote' && yStoreMap && yStoreMap.has('__KILL_SWITCH__')) {
 const ks = yStoreMap.get('__KILL_SWITCH__');
 if (ks && ks.action === 'WIPE_ALL' && ks.by !== myDeviceId) {
-await executeLocalWipeFromRemote();
+executeLocalWipeFromRemote();
 return;
 }
 }
@@ -6077,12 +6826,21 @@ saveToDB('nsb_ydoc_binary', Array.from(fullState));
 }
 }, 600);
 
-if (origin === 'remote') {
-const merged = {};
-yStoreMap.forEach((val, key) => { merged[key] = val; });
-applyMergedMapToLocal(merged);
-} else if (origin === 'local') {
-await broadcastYjsUpdate(update);
+if (origin === 'local') {
+pendingYjsUpdates.push(update);
+clearTimeout(yjsBroadcastTimer);
+yjsBroadcastTimer = setTimeout(() => {
+if (ydoc !== targetDoc || isWipingInProgress || pendingYjsUpdates.length === 0) return;
+const batch = pendingYjsUpdates.slice();
+pendingYjsUpdates = [];
+if (batch.length === 1) {
+broadcastYjsUpdate(batch[0]);
+} else if (typeof Y.mergeUpdates === 'function') {
+broadcastYjsUpdate(Y.mergeUpdates(batch));
+} else {
+batch.forEach(u => broadcastYjsUpdate(u));
+}
+}, 200);
 }
 });
 }
@@ -6147,10 +6905,14 @@ commitKey(key, false);
 
 clearTimeout(mqttDirectDebounceTimer);
 mqttDirectDebounceTimer = setTimeout(() => {
-persistCausalSyncMeta();
-saveToDB('nsb_crdt_timestamps', fieldTimestamps);
-saveToDB('nsb_explicit_delete_flags', explicitDeleteFlags);
-saveToDB('nsb_sync_base_values', syncBaseValues);
+saveManyToDB({
+nsb_crdt_timestamps: fieldTimestamps,
+nsb_explicit_delete_flags: explicitDeleteFlags,
+nsb_sync_base_values: syncBaseValues,
+nsb_field_vectors: fieldVectors,
+nsb_field_ancestors: fieldAncestors,
+nsb_unsynced_keys: Array.from(unsyncedEditKeys)
+});
 const batch = Object.assign({}, pendingDeltaQueue);
 pendingDeltaQueue = {};
 broadcastDeltaState(batch);
@@ -6358,6 +7120,73 @@ stateMap[k] = obj;
 return stateMap;
 }
 
+function schedulePendingFlowchartFlush() {
+if (pendingFlowchartRetryTimer) return;
+pendingFlowchartRetryTimer = setTimeout(() => {
+pendingFlowchartRetryTimer = null;
+const keys = Object.keys(pendingRemoteFlowcharts);
+if (keys.length === 0) return;
+
+let hasRemaining = false;
+let updatedActive = false;
+
+isApplyingRemoteSync = true;
+try {
+keys.forEach(fullKey => {
+const pending = pendingRemoteFlowcharts[fullKey];
+if (!pending) return;
+const targetFolder = folders.find(f => f.id === pending.folderId);
+if (!targetFolder || deletedFolderIds[pending.folderId]) {
+delete pendingRemoteFlowcharts[fullKey];
+return;
+}
+const localTs = fieldTimestamps[fullKey] || 0;
+if (!isRemoteNewerMeta(fullKey, localTs, pending.remoteTs, pending.remoteVC)) {
+delete pendingRemoteFlowcharts[fullKey];
+return;
+}
+const isActiveTarget = targetFolder.id === activeFolderId;
+const lastLocalEdit = lastLocalEditTimeByKey[fullKey] || 0;
+if (isActiveTarget && (Date.now() - lastLocalEdit < 1500 || isComposingText || flowchartDragState || flowchartDeleteMode)) {
+hasRemaining = true;
+return;
+}
+targetFolder.contiData.globalMemo.flowchart = pending.remoteVal.map(it => ({
+text: it && typeof it.text === 'string' ? it.text : '',
+strike: Boolean(it && it.strike)
+}));
+fieldTimestamps[fullKey] = Math.max(localTs, pending.remoteTs);
+fieldVectors[fullKey] = mergeVC(fieldVectors[fullKey], pending.remoteVC);
+delete pendingRemoteFlowcharts[fullKey];
+if (isActiveTarget) updatedActive = true;
+});
+if (updatedActive) syncContiDOMWithData(false);
+saveData(true);
+persistCausalSyncMeta();
+} finally {
+isApplyingRemoteSync = false;
+}
+
+if (hasRemaining) schedulePendingFlowchartFlush();
+}, 1600);
+}
+
+function getFolderKeyForLegacyKey(folderId, legacyKey) {
+if (!folderId || !legacyKey) return null;
+if (legacyKey.startsWith('conti:')) {
+return `fld:${folderId}:${legacyKey}`;
+}
+if (legacyKey.startsWith('page:') && legacyKey.endsWith(':memo')) {
+const notePageIdx = parseInt(legacyKey.split(':')[1], 10);
+if (notePageIdx >= 0 && notePageIdx < CONTI_TOTAL_PAGES * 4) {
+const pIdx = Math.floor(notePageIdx / 4);
+const cIdx = notePageIdx % 4;
+return `fld:${folderId}:conti:cut:${pIdx}:${cIdx}:text`;
+}
+}
+return null;
+}
+
 function mergeInnerFieldIntoFolder(folder, fullKey, innerKey, remoteVal, localTs, remoteTs, remoteVC, handleMerge, onChange) {
 const fAns = folder.answers;
 const fConti = folder.contiData;
@@ -6379,8 +7208,20 @@ handleMerge(fConti.globalMemo.title || '순서도', (v) => { fConti.globalMemo.t
 handleMerge(fConti.globalMemo.content || '', (v) => { fConti.globalMemo.content = v || ''; onChange('conti'); });
 } else if (innerKey === 'conti:global:flowchart') {
 if (Array.isArray(remoteVal) && isRemoteNewerMeta(fullKey, localTs, remoteTs, remoteVC)) {
+const isActiveTarget = folder.id === activeFolderId;
 const lastLocalEdit = lastLocalEditTimeByKey[fullKey] || 0;
-if (Date.now() - lastLocalEdit < 1500 || isComposingText || flowchartDragState || flowchartDeleteMode) return;
+if (isActiveTarget && (Date.now() - lastLocalEdit < 1500 || isComposingText || flowchartDragState || flowchartDeleteMode)) {
+pendingRemoteFlowcharts[fullKey] = {
+folderId: folder.id,
+fullKey,
+remoteVal,
+remoteTs,
+remoteVC: cloneVC(remoteVC)
+};
+schedulePendingFlowchartFlush();
+return;
+}
+delete pendingRemoteFlowcharts[fullKey];
 fConti.globalMemo.flowchart = remoteVal.map(it => ({
 text: it && typeof it.text === 'string' ? it.text : '',
 strike: Boolean(it && it.strike)
@@ -6388,7 +7229,8 @@ strike: Boolean(it && it.strike)
 fieldTimestamps[fullKey] = Math.max(localTs, remoteTs);
 fieldVectors[fullKey] = mergeVC(fieldVectors[fullKey], remoteVC);
 onChange('conti');
-}} else if (innerKey.startsWith('conti:page:')) {
+}
+} else if (innerKey.startsWith('conti:page:')) {
 const parts = innerKey.split(':');
 const pIdx = parseInt(parts[2], 10);
 const field = parts[3];
@@ -6435,6 +7277,96 @@ onChange('conti');
 }
 }
 
+function isKeyCurrentlyFocused(key) {
+const activeEl = document.activeElement;
+if (!activeEl) return false;
+const focusedKeys = new Set();
+const addKey = (baseKey) => {
+if (!baseKey) return;
+focusedKeys.add(baseKey);
+if (activeFolderId && (baseKey.startsWith('nq:') || baseKey.startsWith('conti:'))) {
+focusedKeys.add(`fld:${activeFolderId}:${baseKey}`);
+}
+if (baseKey.startsWith('conti:cut:') && baseKey.endsWith(':text')) {
+const parts = baseKey.split(':');
+const pIdx = parseInt(parts[2], 10);
+const cIdx = parseInt(parts[3], 10);
+if (!isNaN(pIdx) && !isNaN(cIdx)) focusedKeys.add(`page:${pIdx * 4 + cIdx}:memo`);
+}
+};
+if (activeEl === premiseInput) addKey('nq:premise');
+else if (activeEl === coreSceneInput) addKey('nq:coreScene');
+else if (activeEl.dataset && activeEl.dataset.syncKey) addKey(activeEl.dataset.syncKey);
+else if (activeEl.classList && activeEl.classList.contains('flowchart-input')) addKey('conti:global:flowchart');
+else if (activeEl === modalTitleInput && activeModalTarget) {
+if (activeModalTarget.pageIdx === 'global') addKey('conti:global:title');
+else if (activeModalTarget.cutIdx !== 'pagememo') addKey(`conti:cut:${activeModalTarget.pageIdx}:${activeModalTarget.cutIdx}:title`);
+} else if (activeEl === modalTextarea && activeModalTarget) {
+if (activeModalTarget.pageIdx === 'global') addKey('conti:global:content');
+else if (activeModalTarget.cutIdx === 'pagememo') addKey(`conti:page:${activeModalTarget.pageIdx}:memo`);
+}
+return focusedKeys.has(key);
+}
+
+function schedulePendingEntriesFlush() {
+if (pendingEntryRetryTimer) return;
+pendingEntryRetryTimer = setTimeout(() => {
+pendingEntryRetryTimer = null;
+const keys = Object.keys(pendingRemoteEntries);
+if (keys.length === 0) return;
+
+const batchToRetry = {};
+let hasRemaining = false;
+keys.forEach(k => {
+const entry = pendingRemoteEntries[k];
+if (!entry) { delete pendingRemoteEntries[k]; return; }
+const checkKey = entry.checkKey || k;
+const lastLocalEdit = lastLocalEditTimeByKey[checkKey] || 0;
+if (Date.now() - lastLocalEdit < 1500 || (isComposingText && isKeyCurrentlyFocused(checkKey))) {
+hasRemaining = true;
+return;
+}
+batchToRetry[k] = entry.item;
+delete pendingRemoteEntries[k];
+});
+
+if (Object.keys(batchToRetry).length > 0) {
+applyMergedMapToLocal(batchToRetry);
+}
+if (hasRemaining || Object.keys(pendingRemoteEntries).length > 0) {
+schedulePendingEntriesFlush();
+}
+}, 1600);
+}
+
+function normalizeFolderIndexForCompare(jsonStr) {
+try {
+const parsed = JSON.parse(jsonStr);
+if (!parsed || typeof parsed !== 'object') return '';
+const list = Array.isArray(parsed.list)
+? parsed.list
+.filter(f => f && f.id)
+.map(f => ({
+id: String(f.id),
+name: cleanFileName(f.name || defaultFileName),
+createdAt: Number(f.createdAt) || 0,
+nameUpdatedAt: Number(f.nameUpdatedAt) || 0
+}))
+.sort((a, b) => a.id.localeCompare(b.id))
+: [];
+const deleted = {};
+if (parsed.deleted && typeof parsed.deleted === 'object') {
+Object.keys(parsed.deleted).sort().forEach(k => {
+const ts = Number(parsed.deleted[k]) || 0;
+if (ts > 0) deleted[k] = ts;
+});
+}
+return JSON.stringify({ list, deleted });
+} catch (e) {
+return '';
+}
+}
+
 function applyMergedMapToLocal(entriesObj) {
 if (isWipingInProgress || !entriesObj) return;
 
@@ -6469,14 +7401,16 @@ if (delTs > (deletedFolderIds[fId] || 0)) deletedFolderIds[fId] = delTs;
 if (Array.isArray(parsed.list)) {
 parsed.list.forEach(rf => {
 if (!rf || !rf.id) return;
+const rCreatedAt = Number(rf.createdAt) || 0;
 const delTs = deletedFolderIds[rf.id] || 0;
-if (delTs && (rf.createdAt || 0) <= delTs) return;
+if (delTs && rCreatedAt <= delTs) return;
+if (delTs && rCreatedAt > delTs) delete deletedFolderIds[rf.id];
 let localF = folders.find(f => f.id === rf.id);
 if (!localF) {
 localF = {
 id: rf.id,
 name: cleanFileName(rf.name || defaultFileName),
-createdAt: Number(rf.createdAt) || Date.now(),
+createdAt: rCreatedAt || Date.now(),
 nameUpdatedAt: Number(rf.nameUpdatedAt) || Number(idxItem.t) || 1,
 answers: createEmptyAnswers(),
 contiData: createEmptyContiData()
@@ -6484,10 +7418,14 @@ contiData: createEmptyContiData()
 folders.push(localF);
 foldersUpdated = true;
 } else {
+if (rCreatedAt > (Number(localF.createdAt) || 0)) {
+localF.createdAt = rCreatedAt;
+foldersUpdated = true;
+}
 const rNameTs = Number(rf.nameUpdatedAt) || Number(idxItem.t) || 0;
 const lNameTs = Number(localF.nameUpdatedAt) || 0;
 const cleanedName = cleanFileName(rf.name || defaultFileName);
-if (cleanedName !== localF.name && rNameTs >= lNameTs) {
+if (cleanedName !== localF.name && (rNameTs > lNameTs || (rNameTs === lNameTs && cleanedName > localF.name))) {
 localF.name = cleanedName;
 localF.nameUpdatedAt = rNameTs;
 if (localF.id === activeFolderId) {
@@ -6503,6 +7441,10 @@ foldersUpdated = true;
 const prevLen = folders.length;
 folders = folders.filter(f => {
 const delTs = deletedFolderIds[f.id] || 0;
+if (delTs && (f.createdAt || 0) > delTs) {
+delete deletedFolderIds[f.id];
+return true;
+}
 return !(delTs && (f.createdAt || 0) <= delTs);
 });
 if (folders.length !== prevLen) {
@@ -6512,14 +7454,31 @@ activeFolderId = null;
 answers = createEmptyAnswers();
 contiData = createEmptyContiData();
 currentFileName = defaultFileName;
+resetLegacyAliasSyncMetaForFolder(null);
 updateCoverFolderBadge();
 goToPage(0);
 showToast('열려 있던 폴더가 다른 기기에서 삭제되었습니다.');
 }
 }
 
-fieldTimestamps['nq:folders:index'] = Math.max(fieldTimestamps['nq:folders:index'] || 0, idxItem.t || 0);
+const localIdxStr = buildFolderIndexPayload();
 fieldVectors['nq:folders:index'] = mergeVC(fieldVectors['nq:folders:index'], idxItem.vc);
+if (normalizeFolderIndexForCompare(localIdxStr) !== normalizeFolderIndexForCompare(idxItem.v)) {
+const nextVC = bumpFieldVector('nq:folders:index');
+const nextTs = getNextLogicalTimestamp();
+fieldTimestamps['nq:folders:index'] = nextTs;
+mergedBackToYDoc['nq:folders:index'] = {
+v: localIdxStr,
+t: nextTs,
+d: myDeviceId,
+e: true,
+x: false,
+b: localIdxStr,
+vc: cloneVC(nextVC)
+};
+} else {
+fieldTimestamps['nq:folders:index'] = Math.max(fieldTimestamps['nq:folders:index'] || 0, idxItem.t || 0);
+}
 }
 } catch (e) {}
 }
@@ -6550,20 +7509,25 @@ const sameDevice = (remoteDev && remoteDev === myDeviceId);
 if (sameDevice && remoteTs <= localTs && compareVC(fieldVectors[key], remoteVC) !== -1) return;
 observeRemoteTimestamp(remoteTs);
 
-const handleMerge = (curVal, assignFn) => {
+const makeHandleMerge = (mergeKey, mergeLocalTs, queueKey) => (curVal, assignFn) => {
 const res = threeWayMergeContent(
-key, curVal, remoteVal || '', localTs, remoteTs, remoteEdited, remoteExplicitEmpty, sameDevice, remoteVC
+mergeKey, curVal, remoteVal || '', mergeLocalTs, remoteTs, remoteEdited, remoteExplicitEmpty, sameDevice, remoteVC
 );
-if (res.deferred) return;
+if (res.deferred) {
+pendingRemoteEntries[queueKey] = { item, checkKey: mergeKey };
+schedulePendingEntriesFlush();
+return;
+}
+delete pendingRemoteEntries[queueKey];
 const mergedVal = res.value;
 if (mergedVal !== curVal) assignFn(mergedVal);
 
-const nextTs = res.isCombined ? getNextLogicalTimestamp() : Math.max(localTs, remoteTs);
-fieldTimestamps[key] = nextTs;
-fieldVectors[key] = res.vc;
+const nextTs = res.isCombined ? getNextLogicalTimestamp() : Math.max(mergeLocalTs, remoteTs);
+fieldTimestamps[mergeKey] = nextTs;
+fieldVectors[mergeKey] = res.vc;
 
 if (res.isCombined) {
-mergedBackToYDoc[key] = {
+mergedBackToYDoc[mergeKey] = {
 v: mergedVal,
 t: nextTs,
 d: myDeviceId,
@@ -6580,14 +7544,15 @@ const secondColon = key.indexOf(':', 4);
 if (secondColon === -1) return;
 const fId = key.slice(4, secondColon);
 const innerKey = key.slice(secondColon + 1);
-if (deletedFolderIds[fId]) return;
-
+const delTs = deletedFolderIds[fId] || 0;
 let targetFolder = folders.find(f => f.id === fId);
+if (delTs && (!targetFolder || (targetFolder.createdAt || 0) <= delTs)) return;
+
 if (!targetFolder) {
 targetFolder = {
 id: fId,
 name: '동기화된 폴더',
-createdAt: Date.now(),
+createdAt: 0,
 nameUpdatedAt: 0,
 answers: createEmptyAnswers(),
 contiData: createEmptyContiData()
@@ -6596,6 +7561,7 @@ folders.push(targetFolder);
 foldersUpdated = true;
 }
 
+const handleMerge = makeHandleMerge(key, localTs, key);
 mergeInnerFieldIntoFolder(targetFolder, key, innerKey, remoteVal, localTs, remoteTs, remoteVC, handleMerge, (type) => {
 foldersUpdated = true;
 if (targetFolder.id === activeFolderId) {
@@ -6618,10 +7584,36 @@ contiData: createEmptyContiData()
 folders.push(targetFolder);
 foldersUpdated = true;
 }
-mergeInnerFieldIntoFolder(targetFolder, key, key, remoteVal, localTs, remoteTs, remoteVC, handleMerge, () => {
+const folderKey = getFolderKeyForLegacyKey(targetFolder.id, key);
+const effectiveKey = folderKey || key;
+const effectiveLocalTs = Math.max(localTs, folderKey ? (fieldTimestamps[folderKey] || 0) : 0);
+let legacyChanged = false;
+const handleMerge = makeHandleMerge(effectiveKey, effectiveLocalTs, key);
+mergeInnerFieldIntoFolder(targetFolder, effectiveKey, key, remoteVal, effectiveLocalTs, remoteTs, remoteVC, handleMerge, () => {
+legacyChanged = true;
 foldersUpdated = true;
 if (targetFolder.id === activeFolderId) contiUpdated = true;
 });
+if (folderKey) {
+if (targetFolder.id === activeFolderId) {
+if (fieldTimestamps[folderKey] !== undefined) fieldTimestamps[key] = fieldTimestamps[folderKey];
+if (fieldVectors[folderKey] !== undefined) fieldVectors[key] = cloneVC(fieldVectors[folderKey]);
+if (syncBaseValues[folderKey] !== undefined) syncBaseValues[key] = syncBaseValues[folderKey];
+if (explicitDeleteFlags[folderKey] !== undefined) explicitDeleteFlags[key] = explicitDeleteFlags[folderKey];
+}
+if (!mergedBackToYDoc[folderKey] && legacyChanged) {
+const syncedVal = (syncBaseValues[folderKey] !== undefined) ? syncBaseValues[folderKey] : remoteVal;
+mergedBackToYDoc[folderKey] = {
+v: syncedVal,
+t: fieldTimestamps[folderKey] || getNextLogicalTimestamp(),
+d: myDeviceId,
+e: true,
+x: typeof syncedVal === 'string' ? syncedVal.trim() === '' : false,
+b: typeof syncedVal === 'string' ? syncedVal : null,
+vc: cloneVC(fieldVectors[folderKey])
+};
+}
+}
 }
 });
 
@@ -6679,21 +7671,21 @@ mqttClients.forEach(c => { if (c && c.connected) c.publish(topic, packetStr, { q
 function broadcastDeltaState(deltaStateObj) {
 if (isApplyingRemoteSync || isWipingInProgress) return;
 if (!deltaStateObj || Object.keys(deltaStateObj).length === 0) return;
-const msg = { type: 'delta_update', state: deltaStateObj };
+const msg = { type: 'delta_update', msgId: createSyncMsgId(), state: deltaStateObj };
 getAllOpenConnections().forEach(conn => { sendEncryptedP2P(conn, msg); });
 broadcastMqttMessage(msg);
 }
 
 function broadcastDirectSnapshot() {
 if (isApplyingRemoteSync || isWipingInProgress) return;
-const msg = { type: 'state_update', state: buildCrdtStateMap() };
+const msg = { type: 'state_update', msgId: createSyncMsgId(), state: buildCrdtStateMap() };
 getAllOpenConnections().forEach(conn => { sendEncryptedP2P(conn, msg); });
 broadcastMqttMessage(msg);
 }
 
 async function broadcastYjsUpdate(update) {
 if (isApplyingRemoteSync || isWipingInProgress) return;
-const msg = { type: 'yjs_update', update: Array.from(update) };
+const msg = { type: 'yjs_update', msgId: createSyncMsgId(), update: Array.from(update) };
 getAllOpenConnections().forEach(conn => { sendEncryptedP2P(conn, msg); });
 broadcastMqttMessage(msg);
 }
@@ -6703,6 +7695,7 @@ if (!currentRoomHash || !currentCryptoKey || isWipingInProgress) return;
 try {
 const innerMsg = {
 type: 'hello',
+msgId: createSyncMsgId(),
 sender: myDeviceId,
 state: buildCrdtStateMap(),
 sv: (Y && ydoc) ? Array.from(Y.encodeStateVector(ydoc)) : null,
@@ -6743,6 +7736,7 @@ if (!wasKnown && msg.type === 'ping') sendMqttHelloAndState();
 }
 
 if (msg.type === 'ping') return;
+if (msg.msgId && hasSeenSyncMsgId(msg.msgId)) return;
 
 if (msg.type === 'kill-switch-wipe') {
 if (p2pConn && p2pConn.open) sendEncryptedP2P(p2pConn, { type: 'wipe_ack' });
@@ -6770,8 +7764,8 @@ fieldVectors[k] = mergeVC(fieldVectors[k], msg.state[k].vc);
 });
 }
 unsyncedEditKeys.clear();
+await rebuildYDocFromLocal(incomingTs, true);
 await saveData(true);
-populateYDocFromLocal(true, incomingTs, true);
 showToast('다른 기기에서 복원한 시점으로 동기화되었습니다.');
 return;
 }
@@ -6783,22 +7777,22 @@ if (ydoc && yStoreMap && !isWipingInProgress) {
 const resolvedState = buildCrdtStateMap();
 ydoc.transact(() => {
 Object.keys(msg.state).forEach(k => {
-if (k === '__KILL_SWITCH__') return;
+if (k === '__KILL_SWITCH__' || pendingRemoteEntries[k] || pendingRemoteFlowcharts[k]) return;
 if (resolvedState[k]) yStoreMap.set(k, resolvedState[k]);
 });
 }, 'remote-sync');
 }
 }
 if (msg.type === 'hello' && msg.needReply) {
-const replyMsg = { type: 'state_update', state: buildCrdtStateMap() };
+const replyMsg = { type: 'state_update', msgId: createSyncMsgId(), state: buildCrdtStateMap() };
 if (p2pConn) sendEncryptedP2P(p2pConn, replyMsg);
 else broadcastMqttMessage(replyMsg);
 }
 } else if (msg.type === 'yjs_sync_step1') {
 if (!Y || !ydoc || !msg.sv) return;
 const update = Y.encodeStateAsUpdate(ydoc, new Uint8Array(msg.sv));
-if (p2pConn) sendEncryptedP2P(p2pConn, { type: 'yjs_sync_step2', update: Array.from(update) });
-else broadcastMqttMessage({ type: 'yjs_sync_step2', target: senderId, update: Array.from(update) });
+if (p2pConn) sendEncryptedP2P(p2pConn, { type: 'yjs_sync_step2', msgId: createSyncMsgId(), update: Array.from(update) });
+else broadcastMqttMessage({ type: 'yjs_sync_step2', msgId: createSyncMsgId(), target: senderId, update: Array.from(update) });
 } else if (msg.type === 'yjs_sync_step2' || msg.type === 'yjs_update') {
 if (!Y || !ydoc || !msg.update) return;
 if (msg.target && msg.target !== myDeviceId) return;
@@ -6864,9 +7858,21 @@ await syncLibsLoadPromise;
 }
 
 window.addEventListener('online', () => {
-if (currentRoomHash && (typeof Peer === 'undefined' || typeof mqtt === 'undefined')) {
+if (!currentRoomHash || isWipingInProgress) return;
+if (typeof Peer === 'undefined' || typeof mqtt === 'undefined') {
 startDualSyncSession();
+return;
 }
+if (!isAnyMqttBrokerConnected()) {
+destroyMqttRelaySession();
+startMqttRelaySession();
+} else {
+sendMqttHelloAndState();
+}
+if (peerInstance && peerInstance.disconnected && !peerInstance.destroyed) {
+try { peerInstance.reconnect(); } catch (e) {}
+}
+connectToOtherSlots();
 });
 
 async function startDualSyncSession() {
@@ -6972,6 +7978,7 @@ updatePeerCountStatus();
 
 sendEncryptedP2P(conn, {
 type: 'hello',
+msgId: createSyncMsgId(),
 sender: myDeviceId,
 state: buildCrdtStateMap(),
 sv: (Y && ydoc) ? Array.from(Y.encodeStateVector(ydoc)) : null,
@@ -6992,9 +7999,22 @@ updatePeerCountStatus();
 });
 }
 
+let roomConnectSeq = 0;
+
 async function applyRoomAndConnect(roomNumber, password) {
-currentRoomNumber = normalizeRoomNumber(roomNumber);
-currentPassword = password.trim();
+const mySeq = ++roomConnectSeq;
+const nextRoom = normalizeRoomNumber(roomNumber);
+const nextPw = password.trim();
+
+const nextHash = await deriveHashedRoomId(nextRoom, nextPw);
+const nextKey = await deriveAesGcmKey(nextRoom, nextPw);
+if (mySeq !== roomConnectSeq || isWipingInProgress) return;
+
+currentRoomNumber = nextRoom;
+currentPassword = nextPw;
+currentRoomHash = nextHash;
+currentCryptoKey = nextKey;
+lastReceivedMsgHash = '';
 
 const roomDisp = document.getElementById('sync-room-display');
 const pwDisp = document.getElementById('sync-pw-display');
@@ -7002,8 +8022,7 @@ if (roomDisp) roomDisp.value = currentRoomNumber;
 if (pwDisp) pwDisp.value = currentPassword;
 
 await saveToDB('nsb_sync_credentials', { roomNumber: currentRoomNumber, password: currentPassword });
-currentRoomHash = await deriveHashedRoomId(currentRoomNumber, currentPassword);
-currentCryptoKey = await deriveAesGcmKey(currentRoomNumber, currentPassword);
+if (mySeq !== roomConnectSeq || isWipingInProgress) return;
 
 populateYDocFromLocal(false);
 startDualSyncSession();
@@ -7045,8 +8064,16 @@ input.setSelectionRange(0, 99999);
 const done = () => {
 if (msgSpan) { msgSpan.innerText = '복사됨!'; setTimeout(() => { msgSpan.innerText = ''; }, 1500); }
 };
-if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(input.value).then(done);
-else { document.execCommand('copy'); done(); }
+const fallbackCopy = () => {
+try {
+if (document.execCommand('copy')) done();
+} catch (e) {}
+};
+if (navigator.clipboard && navigator.clipboard.writeText) {
+navigator.clipboard.writeText(input.value).then(done).catch(fallbackCopy);
+} else {
+fallbackCopy();
+}
 };
 
 window.openCheckInModal = function() {
@@ -7076,10 +8103,20 @@ pInput.value = parts.slice(1).join('');
 }
 }
 });
+[rInput, pInput].forEach(inp => {
+inp.addEventListener('keydown', (e) => {
+if (e.key === 'Enter' && !e.isComposing && !isComposingText) {
+e.preventDefault();
+confirmCheckIn();
+}
+});
+});
 }
 });
 
+let isCheckingIn = false;
 window.confirmCheckIn = async function() {
+if (isCheckingIn || isWipingInProgress) return;
 let rVal = document.getElementById('checkin-room-input').value.trim();
 let pVal = document.getElementById('checkin-pw-input').value.trim();
 
@@ -7097,15 +8134,41 @@ closeCheckInModal();
 return;
 }
 
+isCheckingIn = true;
+try {
 await saveSnapshotToVault('Check In 직전 자동 백업', true);
 closeCheckInModal();
 updateSyncStatusUI('waiting', '새로운 보안 채널로 접속 중...');
+
+if (mqttDirectDebounceTimer) { clearTimeout(mqttDirectDebounceTimer); mqttDirectDebounceTimer = null; }
+if (yjsBroadcastTimer) { clearTimeout(yjsBroadcastTimer); yjsBroadcastTimer = null; }
+if (pendingFlowchartRetryTimer) { clearTimeout(pendingFlowchartRetryTimer); pendingFlowchartRetryTimer = null; }
+if (pendingEntryRetryTimer) { clearTimeout(pendingEntryRetryTimer); pendingEntryRetryTimer = null; }
+pendingDeltaQueue = {};
+pendingYjsUpdates = [];
+pendingRemoteFlowcharts = {};
+pendingRemoteEntries = {};
+recentReceivedMsgIds = [];
+recentReceivedMsgIdSet.clear();
+
+if (ydoc) { try { ydoc.destroy(); } catch (e) {} ydoc = null; yStoreMap = null; }
+await clearDB('nsb_ydoc_binary');
+if (Y) {
+ydoc = new Y.Doc();
+yStoreMap = ydoc.getMap('butterflyNoteCRDT');
+bindYDocEvents(ydoc);
+}
+
 populateYDocFromLocal(false);
 await applyRoomAndConnect(rVal, pVal);
 showToast('동기화 방에 접속했습니다.');
+} finally {
+isCheckingIn = false;
+}
 };
 
 window.handleCheckOut = async function() {
+if (isWipingInProgress || isCheckingIn) return;
 const checkoutBtn = document.querySelector('.btn-checkout');
 const origBtnText = checkoutBtn ? checkoutBtn.textContent : 'Check Out';
 if (checkoutBtn) { checkoutBtn.disabled = true; checkoutBtn.textContent = '킬스위치 작동 중...'; }
@@ -7116,13 +8179,18 @@ await saveSnapshotToVault('Check Out 직전 자동 백업', true);
 const ksObj = { action: 'WIPE_ALL', by: myDeviceId, t: Date.now() };
 if (ydoc && yStoreMap) ydoc.transact(() => { yStoreMap.set('__KILL_SWITCH__', ksObj); }, 'local');
 
-const ksMsg = { type: 'state_update', state: { '__KILL_SWITCH__': ksObj } };
-const wipePacket = { type: 'kill-switch-wipe', ts: Date.now(), sender: myDeviceId };
+const ksMsg = { type: 'state_update', msgId: createSyncMsgId(), state: { '__KILL_SWITCH__': ksObj } };
+const wipePacket = { type: 'kill-switch-wipe', msgId: createSyncMsgId(), ts: Date.now(), sender: myDeviceId };
 
 let ackReceived = false;
 const ackPromise = new Promise(resolve => {
-wipeAckResolvers.push(() => { ackReceived = true; resolve(true); });
-setTimeout(() => resolve(false), 1800);
+const resolver = () => { ackReceived = true; resolve(true); };
+wipeAckResolvers.push(resolver);
+setTimeout(() => {
+const idx = wipeAckResolvers.indexOf(resolver);
+if (idx !== -1) wipeAckResolvers.splice(idx, 1);
+resolve(false);
+}, 1800);
 });
 
 for (let i = 0; i < 3; i++) {
@@ -7137,6 +8205,19 @@ await ackPromise;
 await new Promise(r => setTimeout(r, 200));
 
 isWipingInProgress = true;
+if (ydocSaveTimer) { clearTimeout(ydocSaveTimer); ydocSaveTimer = null; }
+if (yjsBroadcastTimer) { clearTimeout(yjsBroadcastTimer); yjsBroadcastTimer = null; }
+if (mqttDirectDebounceTimer) { clearTimeout(mqttDirectDebounceTimer); mqttDirectDebounceTimer = null; }
+if (pendingFlowchartRetryTimer) { clearTimeout(pendingFlowchartRetryTimer); pendingFlowchartRetryTimer = null; }
+if (pendingEntryRetryTimer) { clearTimeout(pendingEntryRetryTimer); pendingEntryRetryTimer = null; }
+pendingDeltaQueue = {};
+pendingYjsUpdates = [];
+pendingRemoteFlowcharts = {};
+pendingRemoteEntries = {};
+wipeAckResolvers = [];
+recentReceivedMsgIds = [];
+recentReceivedMsgIdSet.clear();
+
 destroyAllSyncSessions();
 if (ydoc) { try { ydoc.destroy(); } catch (e) {} ydoc = null; yStoreMap = null; }
 await clearDB('nsb_ydoc_binary');
@@ -7146,6 +8227,9 @@ ydoc = new Y.Doc();
 yStoreMap = ydoc.getMap('butterflyNoteCRDT');
 bindYDocEvents(ydoc);
 populateYDocFromLocal(true);
+try {
+await saveToDB('nsb_ydoc_binary', Array.from(Y.encodeStateAsUpdate(ydoc)));
+} catch (e) {}
 }
 isWipingInProgress = false;
 
@@ -7194,14 +8278,21 @@ saveData();
 markUpdatedAndSync(`conti:cut:${pIdx}:${cIdx}:font`, nextSize, { isEdit: true });
 }
 updateContiFontSizeButtonState();
+if (typeof window.__updateStaticCaret === 'function') window.__updateStaticCaret();
 });
 
 if (mobileViewModeBtn) {
 mobileViewModeBtn.addEventListener('click', () => {
+stopContiPanInertia();
+if (customTooltip) customTooltip.classList.remove('show');
 const isA4 = document.body.classList.toggle('mobile-a4-mode');
 mobileViewModeBtn.classList.toggle('active', isA4);
+if (pagesContainer) pagesContainer.scrollTop = 0;
 updateContiFontSizeButtonState();
-requestAnimationFrame(resizeAllFlowchartInputs);
+requestAnimationFrame(() => {
+resizeAllFlowchartInputs();
+if (typeof window.__updateStaticCaret === 'function') window.__updateStaticCaret();
+});
 });
 }
 
@@ -7237,11 +8328,6 @@ const { pageIdx, cutIdx } = activeModalTarget;
 const newText = modalTextarea.value;
 if (pageIdx === 'global') {
 contiData.globalMemo.content = newText;
-const pageEditorEl = document.getElementById('conti-global-page-editor');
-if (pageEditorEl && document.activeElement !== pageEditorEl) {
-pageEditorEl.value = newText;
-pageEditorEl._prevVal = newText;
-}
 updateMinimapState();
 saveData();
 markUpdatedAndSync('conti:global:content', newText, {
@@ -7264,6 +8350,10 @@ closeModalX.addEventListener('click', closeContiModal);
 printBtn.addEventListener('click', () => {
 generatePrintLayout();
 setTimeout(() => { window.print(); }, 120);
+});
+
+window.addEventListener('beforeprint', () => {
+if (currentPage === 7) generatePrintLayout();
 });
 
 let contiScrollDirection = 0;
@@ -7296,9 +8386,10 @@ if (closestPage) {
 const firstCenterEditor = closestPage.querySelector('.cut-box .editor-area');
 if (firstCenterEditor) {
 firstCenterEditor.focus();
-const val = firstCenterEditor.value;
-firstCenterEditor.value = '';
-firstCenterEditor.value = val;
+const len = firstCenterEditor.value.length;
+try { firstCenterEditor.setSelectionRange(len, len); } catch (err) {}
+firstCenterEditor.scrollTop = firstCenterEditor.scrollHeight;
+if (typeof window.__updateStaticCaret === 'function') window.__updateStaticCaret();
 }
 }
 }, 50);
@@ -7666,11 +8757,57 @@ e.stopPropagation();
 window.addEventListener('keydown', (e) => {
 if (e.key === 'Escape') {
 closeAllTitleMemos();
+cancelFlowchartDrag();
 exitFlowchartDeleteMode();
 if (editorModal.classList.contains('show')) closeContiModal();
 if (guideModal.classList.contains('show')) guideModal.classList.remove('show');
 if (document.getElementById('sync-checkin-modal').classList.contains('show')) closeCheckInModal();
 if (document.getElementById('vault-modal').classList.contains('show')) closeVaultModal();
+return;
+}
+
+if (e.key === 'PageUp' || e.key === 'PageDown') {
+const dir = e.key === 'PageDown' ? 1 : -1;
+const activeEl = document.activeElement;
+
+if (document.querySelector('.modal-overlay.show')) {
+requestAnimationFrame(resetUnintendedHorizontalScroll);
+return;
+}
+
+if (activeEl && activeEl.tagName === 'TEXTAREA') {
+const wrap = activeEl.closest('.answer-box-wrap');
+if (wrap && wrap.dataset.empty === 'true') {
+e.preventDefault();
+const guideEl = wrap.querySelector('.answer-guide-layer');
+const scrollTarget = (guideEl && guideEl.scrollHeight > guideEl.clientHeight) ? guideEl : wrap;
+if (scrollTarget.scrollHeight > scrollTarget.clientHeight) {
+scrollTarget.scrollTop += dir * Math.max(120, scrollTarget.clientHeight * 0.85);
+}
+resetUnintendedHorizontalScroll();
+return;
+}
+if (activeEl.scrollHeight > activeEl.clientHeight) {
+requestAnimationFrame(resetUnintendedHorizontalScroll);
+return;
+}
+}
+
+e.preventDefault();
+if (currentPage === 7) {
+const flowArea = document.getElementById('flowchart-scroll-area');
+if (activeEl && flowArea && flowArea.contains(activeEl) && flowArea.scrollHeight > flowArea.clientHeight) {
+flowArea.scrollTop += dir * Math.max(120, flowArea.clientHeight * 0.85);
+} else if (pagesContainer && pagesContainer.scrollHeight > pagesContainer.clientHeight) {
+pagesContainer.scrollTop += dir * Math.max(120, pagesContainer.clientHeight * 0.85);
+}
+} else {
+const activePageEl = document.querySelector('.q-page.is-active');
+if (activePageEl && activePageEl.scrollHeight > activePageEl.clientHeight) {
+activePageEl.scrollTop += dir * Math.max(120, activePageEl.clientHeight * 0.85);
+}
+}
+resetUnintendedHorizontalScroll();
 return;
 }
 
@@ -7702,10 +8839,12 @@ const currentIndex = centerEditors.indexOf(activeEl);
 if (currentIndex !== -1) {
 const nextIndex = e.key === 'ArrowUp' ? currentIndex - 1 : currentIndex + 1;
 if (nextIndex >= 0 && nextIndex < centerEditors.length) {
-centerEditors[nextIndex].focus();
-const val = centerEditors[nextIndex].value;
-centerEditors[nextIndex].value = '';
-centerEditors[nextIndex].value = val;
+const targetEditor = centerEditors[nextIndex];
+targetEditor.focus();
+const len = targetEditor.value.length;
+try { targetEditor.setSelectionRange(len, len); } catch (err) {}
+targetEditor.scrollTop = targetEditor.scrollHeight;
+if (typeof window.__updateStaticCaret === 'function') window.__updateStaticCaret();
 }
 }
 }
@@ -7718,6 +8857,10 @@ if (e.key === 'ArrowLeft' && contiScrollDirection === -1) stopContiScroll();
 if (e.key === 'ArrowRight' && contiScrollDirection === 1) stopContiScroll();
 if (e.key === 'Shift') stopContiScroll();
 }
+});
+
+window.addEventListener('blur', () => {
+contiScrollDirection = 0;
 });
 
 /* =========================================================
@@ -7774,15 +8917,24 @@ if (savedDeletes && typeof savedDeletes === 'object') explicitDeleteFlags = save
 if (savedVectors && typeof savedVectors === 'object') fieldVectors = savedVectors;
 if (savedAnc && typeof savedAnc === 'object') fieldAncestors = savedAnc;
 if (Array.isArray(savedUnsynced)) unsyncedEditKeys = new Set(savedUnsynced);
-if (Array.isArray(savedVault)) snapshotVault = savedVault;
+if (Array.isArray(savedVault)) {
+snapshotVault = savedVault
+.filter(s => s && s.data && typeof s.timestamp === 'number')
+.slice(0, MAX_VAULT_SNAPSHOTS);
+if (snapshotVault.length > 0 && Array.isArray(snapshotVault[0].data.folders)) {
+try { lastVaultFoldersJson = JSON.stringify(snapshotVault[0].data.folders); } catch (e) {}
+}
+}
 
 let savedData = loadedAppData;
+let recoveredFromLocalStorage = false;
 try {
 const localBackupRaw = localStorage.getItem('nsb_unified_backup');
 if (localBackupRaw) {
 const localBackup = JSON.parse(localBackupRaw);
 if (localBackup && (!savedData || (localBackup.savedAt || 0) > (savedData.savedAt || 0))) {
 savedData = localBackup;
+recoveredFromLocalStorage = true;
 }
 }
 } catch (e) {}
@@ -7805,8 +8957,15 @@ contiData: normalizeContiDataObject(savedData.contiData)
 if (hasAnyDataInFolder(migrated)) folders = [migrated];
 }
 setAppTheme(savedData.theme || 'light');
+applyQuestionFontStep(typeof savedData.questionFontStep === 'number' ? savedData.questionFontStep : 0);
 } else {
 setAppTheme('light');
+applyQuestionFontStep(0);
+}
+
+isAppInitialized = true;
+if (recoveredFromLocalStorage) {
+saveData(true);
 }
 
 renderFolderList();
@@ -7818,6 +8977,13 @@ buildAccordionSection('plot', 'accordion-plot', 'memo-plot', 'title-wrap-plot');
 renderSummaryPage();
 renderContiPages();
 renderMinimap();
+document.querySelectorAll('.accordion-panel').forEach(panel => {
+const parentItem = panel.closest('.accordion-item');
+panel.inert = !(parentItem && parentItem.classList.contains('is-open'));
+});
+document.querySelectorAll('.q-page').forEach(el => {
+el.inert = (parseFloat(el.dataset.page) !== currentPage);
+});
 
 // 캐시 우선(Cache-First) Service Worker 등록 (GitHub Pages 오프라인 지원)
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
@@ -7830,11 +8996,15 @@ if (!creds || !creds.roomNumber || !creds.password) {
 creds = generateComplexCredentials();
 await saveToDB('nsb_sync_credentials', creds);
 }
-await applyRoomAndConnect(creds.roomNumber, creds.password);
 
+let yjsLoadedEarly = false;
 try {
-Y = await loadYjsModuleWithFallback();
-if (Y && !isWipingInProgress) {
+const yMod = await Promise.race([
+loadYjsModuleWithFallback(),
+new Promise(resolve => setTimeout(() => resolve(null), 2500))
+]);
+if (yMod && !isWipingInProgress) {
+Y = yMod;
 ydoc = new Y.Doc();
 yStoreMap = ydoc.getMap('butterflyNoteCRDT');
 
@@ -7853,12 +9023,212 @@ const initialEntries = {};
 yStoreMap.forEach((val, key) => { initialEntries[key] = val; });
 applyMergedMapToLocal(initialEntries);
 bindYDocEvents(ydoc);
+yjsLoadedEarly = true;
 }
 } catch (err) {
 console.warn('Yjs 로드 실패 (3-Way 직접 병합 모드로 동작):', err);
 }
+
+await applyRoomAndConnect(creds.roomNumber, creds.password);
+
+if (!yjsLoadedEarly) {
+loadYjsModuleWithFallback().then((yMod) => {
+if (!yMod || ydoc || isWipingInProgress) return;
+Y = yMod;
+ydoc = new Y.Doc();
+yStoreMap = ydoc.getMap('butterflyNoteCRDT');
+populateYDocFromLocal(false);
+bindYDocEvents(ydoc);
+}).catch(() => {});
+}
 }, 150);
 }
+
+/* 안 깜빡이는 가짜 입력 커서 (iOS 스타일 · 드래그 자유 선택) */
+(function initStaticFakeCaret() {
+var caretEl = document.createElement('div');
+caretEl.className = 'fake-caret';
+document.body.appendChild(caretEl);
+
+var mirrorEl = document.createElement('div');
+mirrorEl.setAttribute('aria-hidden', 'true');
+mirrorEl.style.position = 'fixed';
+mirrorEl.style.top = '-9999px';
+mirrorEl.style.left = '-9999px';
+mirrorEl.style.visibility = 'hidden';
+mirrorEl.style.pointerEvents = 'none';
+mirrorEl.style.whiteSpace = 'pre-wrap';
+mirrorEl.style.wordWrap = 'break-word';
+mirrorEl.style.overflowWrap = 'break-word';
+document.body.appendChild(mirrorEl);
+
+var MIRROR_PROPS = [
+'boxSizing', 'width', 'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft',
+'borderTopWidth', 'borderRightWidth', 'borderBottomWidth', 'borderLeftWidth',
+'borderTopStyle', 'borderRightStyle', 'borderBottomStyle', 'borderLeftStyle',
+'fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'letterSpacing', 'wordSpacing',
+'lineHeight', 'textTransform', 'textIndent', 'textAlign', 'wordBreak', 'overflowWrap', 'whiteSpace', 'tabSize'
+];
+
+var activeTa = null;
+var rafId = null;
+
+function isTargetTextarea(el) {
+return !!(el && el.tagName === 'TEXTAREA' && !el.readOnly && el.classList && (
+el.classList.contains('answer-textarea') ||
+el.classList.contains('flowchart-input') ||
+el.classList.contains('editor-area') ||
+el.classList.contains('margin-editor') ||
+el.classList.contains('modal-textarea')
+));
+}
+
+function hideCaret() {
+caretEl.style.display = 'none';
+}
+
+function updateCaretNow() {
+rafId = null;
+
+if (!activeTa || document.activeElement !== activeTa || !document.body.contains(activeTa) || activeTa.readOnly || activeTa.offsetParent === null) {
+if (activeTa) activeTa.classList.remove('is-selecting');
+hideCaret();
+return;
+}
+
+if (activeTa.selectionStart !== activeTa.selectionEnd) {
+activeTa.classList.add('is-selecting');
+hideCaret();
+return;
+}
+activeTa.classList.remove('is-selecting');
+
+var cs = window.getComputedStyle(activeTa);
+for (var i = 0; i < MIRROR_PROPS.length; i++) {
+var p = MIRROR_PROPS[i];
+mirrorEl.style[p] = cs[p];
+}
+
+var bLeft = parseFloat(cs.borderLeftWidth) || 0;
+var bRight = parseFloat(cs.borderRightWidth) || 0;
+var bTop = parseFloat(cs.borderTopWidth) || 0;
+var pLeft = parseFloat(cs.paddingLeft) || 0;
+var pRight = parseFloat(cs.paddingRight) || 0;
+var mirrorW = cs.boxSizing === 'border-box'
+? (activeTa.clientWidth + bLeft + bRight)
+: (activeTa.clientWidth - pLeft - pRight);
+mirrorEl.style.width = mirrorW + 'px';
+
+var val = activeTa.value;
+var pos = activeTa.selectionStart || 0;
+var beforeText = val.slice(0, pos);
+var afterRaw = val.slice(pos);
+var nextNl = afterRaw.indexOf('\n');
+var afterLine = (nextNl === -1 ? afterRaw : afterRaw.slice(0, nextNl)).slice(0, 200);
+
+mirrorEl.textContent = beforeText;
+var marker = document.createElement('span');
+if (afterLine.length > 0) {
+var firstChar = Array.from(afterLine.slice(0, 2))[0];
+marker.textContent = firstChar;
+mirrorEl.appendChild(marker);
+if (afterLine.length > firstChar.length) {
+mirrorEl.appendChild(document.createTextNode(afterLine.slice(firstChar.length)));
+}
+} else {
+marker.textContent = '\u200b';
+mirrorEl.appendChild(marker);
+}
+
+var mRect = mirrorEl.getBoundingClientRect();
+var mkRect = marker.getBoundingClientRect();
+
+var relLeft = mkRect.left - mRect.left;
+var relTop = mkRect.top - mRect.top;
+var fontSize = parseFloat(cs.fontSize) || 16;
+var caretH = Math.round(fontSize * 1.38);
+
+var innerX = relLeft - activeTa.scrollLeft;
+var innerY = relTop + (mkRect.height ? (mkRect.height - caretH) / 2 : 0) - activeTa.scrollTop;
+
+if (innerY + caretH <= bTop || innerY >= bTop + activeTa.clientHeight || innerX < bLeft - 2 || innerX > bLeft + activeTa.clientWidth + 2) {
+hideCaret();
+return;
+}
+
+var hostEl = activeTa.offsetParent || activeTa.parentElement;
+if (hostEl && caretEl.parentElement !== hostEl) {
+hostEl.appendChild(caretEl);
+}
+
+var x = activeTa.offsetLeft + innerX;
+var y = activeTa.offsetTop + innerY;
+
+caretEl.style.height = caretH + 'px';
+caretEl.style.transform = 'translate3d(' + Math.round(x) + 'px, ' + Math.round(y) + 'px, 0)';
+caretEl.style.display = 'block';
+}
+
+function scheduleCaretUpdate() {
+if (rafId) return;
+rafId = requestAnimationFrame(updateCaretNow);
+}
+
+window.__updateStaticCaret = scheduleCaretUpdate;
+
+document.addEventListener('focusin', function(e) {
+if (isTargetTextarea(e.target)) {
+activeTa = e.target;
+scheduleCaretUpdate();
+} else {
+if (activeTa) activeTa.classList.remove('is-selecting');
+activeTa = null;
+hideCaret();
+}
+});
+
+document.addEventListener('focusout', function() {
+if (activeTa) activeTa.classList.remove('is-selecting');
+activeTa = null;
+hideCaret();
+});
+
+['input', 'keydown', 'keyup', 'click', 'mousedown', 'mouseup', 'touchend', 'select', 'compositionupdate', 'compositionend'].forEach(function(ev) {
+document.addEventListener(ev, function(e) {
+if (activeTa && (e.target === activeTa || ev === 'mouseup' || ev === 'touchend')) {
+scheduleCaretUpdate();
+}
+}, true);
+});
+
+document.addEventListener('mousemove', function(e) {
+if (activeTa && e.buttons === 1) {
+scheduleCaretUpdate();
+}
+}, true);
+
+document.addEventListener('selectionchange', function() {
+if (activeTa && document.activeElement === activeTa) {
+scheduleCaretUpdate();
+}
+});
+
+document.addEventListener('scroll', function() {
+if (activeTa) scheduleCaretUpdate();
+}, true);
+
+window.addEventListener('resize', function() {
+if (activeTa) scheduleCaretUpdate();
+});
+
+if (window.visualViewport) {
+window.visualViewport.addEventListener('resize', function() {
+if (activeTa && document.activeElement === activeTa) {
+scheduleCaretUpdate();
+}
+});
+}
+})();
 
 initApp();
 </script>
