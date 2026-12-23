@@ -9109,6 +9109,8 @@ mirrorEl.setAttribute('aria-hidden', 'true');
 mirrorEl.style.position = 'fixed';
 mirrorEl.style.top = '-9999px';
 mirrorEl.style.left = '-9999px';
+mirrorEl.style.height = 'auto';
+mirrorEl.style.minHeight = '0';
 mirrorEl.style.visibility = 'hidden';
 mirrorEl.style.pointerEvents = 'none';
 mirrorEl.style.whiteSpace = 'pre-wrap';
@@ -9120,8 +9122,11 @@ var MIRROR_PROPS = [
 'boxSizing', 'width', 'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft',
 'borderTopWidth', 'borderRightWidth', 'borderBottomWidth', 'borderLeftWidth',
 'borderTopStyle', 'borderRightStyle', 'borderBottomStyle', 'borderLeftStyle',
-'fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'letterSpacing', 'wordSpacing',
-'lineHeight', 'textTransform', 'textIndent', 'textAlign', 'wordBreak', 'overflowWrap', 'whiteSpace', 'tabSize'
+'fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'fontVariant', 'fontStretch',
+'fontKerning', 'fontFeatureSettings', 'fontOpticalSizing', 'textRendering',
+'letterSpacing', 'wordSpacing', 'lineHeight', 'textTransform', 'textIndent',
+'textAlign', 'direction', 'wordBreak', 'overflowWrap', 'lineBreak', 'hyphens',
+'whiteSpace', 'tabSize'
 ];
 
 var activeTa = null;
@@ -9129,6 +9134,9 @@ var rafId = null;
 var isTouchCapable = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
 var caretPollTimer = null;
 var lastCaretStateKey = '';
+var taResizeObserver = (typeof ResizeObserver === 'function')
+? new ResizeObserver(function() { if (activeTa) scheduleCaretUpdate(); })
+: null;
 
 function stopCaretPoll() {
 if (caretPollTimer) {
@@ -9193,12 +9201,17 @@ mirrorEl.style[p] = cs[p];
 var bLeft = parseFloat(cs.borderLeftWidth) || 0;
 var bRight = parseFloat(cs.borderRightWidth) || 0;
 var bTop = parseFloat(cs.borderTopWidth) || 0;
-var pLeft = parseFloat(cs.paddingLeft) || 0;
-var pRight = parseFloat(cs.paddingRight) || 0;
-var mirrorW = cs.boxSizing === 'border-box'
-? (activeTa.clientWidth + bLeft + bRight)
-: (activeTa.clientWidth - pLeft - pRight);
-mirrorEl.style.width = mirrorW + 'px';
+var sbW = Math.max(0, activeTa.offsetWidth - activeTa.clientWidth - Math.round(bLeft + bRight));
+
+mirrorEl.style.overflowX = 'hidden';
+mirrorEl.style.overflowY = sbW > 0 ? 'scroll' : 'hidden';
+mirrorEl.style.width = cs.width;
+
+var parsedW = parseFloat(cs.width);
+var cwDiff = mirrorEl.clientWidth - activeTa.clientWidth;
+if (Math.abs(cwDiff) >= 1 && isFinite(parsedW)) {
+mirrorEl.style.width = (parsedW - cwDiff) + 'px';
+}
 
 var val = activeTa.value;
 var pos = activeTa.selectionStart || 0;
@@ -9219,6 +9232,22 @@ mirrorEl.appendChild(document.createTextNode(afterLine.slice(firstChar.length)))
 } else {
 marker.textContent = '\u200b';
 mirrorEl.appendChild(marker);
+}
+
+if (nextNl === -1 && afterRaw.length <= 200 && activeTa.scrollHeight > activeTa.clientHeight && isFinite(parsedW)) {
+var curW = parseFloat(mirrorEl.style.width) || parsedW;
+var tries = 0;
+while (mirrorEl.clientHeight < activeTa.scrollHeight - 4 && tries < 6) {
+curW -= 0.5;
+mirrorEl.style.width = curW + 'px';
+tries++;
+}
+tries = 0;
+while (mirrorEl.clientHeight > activeTa.scrollHeight + 4 && tries < 6) {
+curW += 0.5;
+mirrorEl.style.width = curW + 'px';
+tries++;
+}
 }
 
 var mRect = mirrorEl.getBoundingClientRect();
@@ -9258,9 +9287,11 @@ rafId = requestAnimationFrame(updateCaretNow);
 window.__updateStaticCaret = scheduleCaretUpdate;
 
 document.addEventListener('focusin', function(e) {
+if (taResizeObserver) taResizeObserver.disconnect();
 if (isTargetTextarea(e.target)) {
 activeTa = e.target;
 lastCaretStateKey = '';
+if (taResizeObserver) taResizeObserver.observe(activeTa);
 startCaretPoll();
 scheduleCaretUpdate();
 } else {
@@ -9272,6 +9303,7 @@ hideCaret();
 });
 
 document.addEventListener('focusout', function() {
+if (taResizeObserver) taResizeObserver.disconnect();
 if (activeTa) activeTa.classList.remove('is-selecting');
 activeTa = null;
 stopCaretPoll();
@@ -9308,6 +9340,12 @@ if (activeTa) scheduleCaretUpdate();
 window.addEventListener('resize', function() {
 if (activeTa) scheduleCaretUpdate();
 });
+
+if (document.fonts && document.fonts.ready) {
+document.fonts.ready.then(function() {
+if (activeTa) scheduleCaretUpdate();
+});
+}
 
 if (window.visualViewport) {
 var onViewportChange = function() {
