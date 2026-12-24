@@ -1,4 +1,4 @@
-const CACHE_NAME = 'conti-note-v2.3';
+const CACHE_NAME = 'conti-note-v2.4';
 
 // index.html만 필수 캐시로 지정 (다른 파일이 없어도 설치 실패 방지)
 const CORE_ASSETS = [

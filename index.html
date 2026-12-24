@@ -4157,15 +4157,19 @@ updateContiFontSizeButtonState();
 
 };
 
-function isVirtualKeyboardOpen() {
-if (!window.visualViewport) return false;
+function isEditableFocused() {
 const activeEl = document.activeElement;
-const isEditable = Boolean(activeEl && (activeEl.tagName === 'TEXTAREA' || activeEl.tagName === 'INPUT'));
-return isEditable && (window.innerHeight - window.visualViewport.height > 120);
+return Boolean(activeEl && !activeEl.readOnly && (activeEl.tagName === 'TEXTAREA' || activeEl.tagName === 'INPUT'));
+}
+
+function isVirtualKeyboardOpen() {
+if (!isEditableFocused()) return false;
+if (window.visualViewport && (window.innerHeight - window.visualViewport.height > 120)) return true;
+return ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
 }
 
 function resetUnintendedHorizontalScroll() {
-const keepVertical = isVirtualKeyboardOpen();
+const keepVertical = isEditableFocused() || isVirtualKeyboardOpen();
 if (keepVertical) {
 if (window.scrollX !== 0) window.scrollTo(0, window.scrollY);
 } else {
@@ -4177,7 +4181,7 @@ if (document.documentElement.scrollLeft !== 0) document.documentElement.scrollLe
 if (document.body.scrollLeft !== 0) document.body.scrollLeft = 0;
 if (pagesViewport) {
 if (pagesViewport.scrollLeft !== 0) pagesViewport.scrollLeft = 0;
-if (pagesViewport.scrollTop !== 0) pagesViewport.scrollTop = 0;
+if (!keepVertical && pagesViewport.scrollTop !== 0) pagesViewport.scrollTop = 0;
 }
 document.querySelectorAll('.q-page:not(.conti-page)').forEach(el => {
 if (el.scrollLeft !== 0) el.scrollLeft = 0;
@@ -4189,16 +4193,33 @@ if (pagesViewport) {
 pagesViewport.addEventListener('scroll', resetUnintendedHorizontalScroll, { passive: true });
 }
 
-(function initLegacyViewportHeightFallback() {
+(function initLegacyIOSViewportSupport() {
 const supportsDvh = typeof CSS !== 'undefined' && typeof CSS.supports === 'function' && CSS.supports('height', '100dvh');
-if (supportsDvh) return;
+
+if (!supportsDvh) {
 const syncVh = () => {
-if (isVirtualKeyboardOpen()) return;
+if (isEditableFocused() || isVirtualKeyboardOpen()) return;
 document.documentElement.style.setProperty('--app-height', `${window.innerHeight}px`);
 };
 syncVh();
 window.addEventListener('resize', syncVh);
 window.addEventListener('orientationchange', () => setTimeout(syncVh, 150));
+}
+
+const resetRootWindowScrollIfIdle = () => {
+if (isEditableFocused() || isVirtualKeyboardOpen()) return;
+resetUnintendedHorizontalScroll();
+};
+
+document.addEventListener('focusout', () => {
+setTimeout(resetRootWindowScrollIfIdle, 80);
+});
+
+if (window.visualViewport) {
+window.visualViewport.addEventListener('resize', () => {
+setTimeout(resetRootWindowScrollIfIdle, 60);
+});
+}
 })();
 
 function applyQuestionFontStep(stepIndex) {
