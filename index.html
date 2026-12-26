@@ -9162,37 +9162,12 @@ mirrorEl.style.wordWrap = 'break-word';
 mirrorEl.style.overflowWrap = 'break-word';
 document.body.appendChild(mirrorEl);
 
-var taIncludesPadBottom = (function detectTextareaPadBottom() {
-try {
-var probe = document.createElement('textarea');
-probe.style.position = 'fixed';
-probe.style.top = '-9999px';
-probe.style.left = '-9999px';
-probe.style.visibility = 'hidden';
-probe.style.boxSizing = 'border-box';
-probe.style.width = '100px';
-probe.style.height = '20px';
-probe.style.padding = '0 0 20px 0';
-probe.style.border = '0';
-probe.style.fontSize = '16px';
-probe.style.lineHeight = '20px';
-probe.style.overflow = 'auto';
-probe.value = 'A\nB';
-document.body.appendChild(probe);
-var sh = probe.scrollHeight;
-document.body.removeChild(probe);
-return sh >= 55;
-} catch (e) {
-return true;
-}
-})();
-
 var MIRROR_PROPS = [
-'boxSizing', 'width', 'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft',
+'boxSizing', 'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft',
 'borderTopWidth', 'borderRightWidth', 'borderBottomWidth', 'borderLeftWidth',
 'borderTopStyle', 'borderRightStyle', 'borderBottomStyle', 'borderLeftStyle',
-'fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'fontVariant', 'fontVariantLigatures', 'fontStretch',
-'fontKerning', 'fontFeatureSettings', 'fontOpticalSizing', 'textRendering',
+'fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'fontVariant', 'fontStretch',
+'fontKerning', 'fontFeatureSettings', 'textRendering',
 'letterSpacing', 'wordSpacing', 'lineHeight', 'textTransform', 'textIndent',
 'textAlign', 'direction', 'wordBreak', 'overflowWrap', 'lineBreak', 'hyphens',
 'whiteSpace', 'tabSize'
@@ -9200,12 +9175,44 @@ var MIRROR_PROPS = [
 
 var activeTa = null;
 var rafId = null;
+var microtaskPending = false;
 var isTouchCapable = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
 var caretPollTimer = null;
 var lastCaretStateKey = '';
+var lastMirrorTa = null;
+var lastMirrorStyleKey = '';
+var cachedMetrics = null;
+var kbWasOpen = false;
+var maxViewportH = Math.max(window.innerHeight || 0, (window.visualViewport && window.visualViewport.height) || 0);
+
 var taResizeObserver = (typeof ResizeObserver === 'function')
-? new ResizeObserver(function() { if (activeTa) scheduleCaretUpdate(); })
+? new ResizeObserver(function() {
+if (activeTa) {
+lastMirrorStyleKey = '';
+scheduleCaretUpdate(false);
+}
+})
 : null;
+
+function getViewportHeight() {
+return (window.visualViewport && window.visualViewport.height) || window.innerHeight || 0;
+}
+
+function checkKeyboardClosed() {
+if (!isTouchCapable || !window.visualViewport) return false;
+var vvH = getViewportHeight();
+if (vvH > maxViewportH) maxViewportH = vvH;
+var shrink = maxViewportH - vvH;
+if (shrink > 120) {
+kbWasOpen = true;
+return false;
+}
+if (kbWasOpen && shrink < 80) {
+kbWasOpen = false;
+return true;
+}
+return false;
+}
 
 function stopCaretPoll() {
 if (caretPollTimer) {
@@ -9215,20 +9222,44 @@ caretPollTimer = null;
 lastCaretStateKey = '';
 }
 
+function hideCaret() {
+caretEl.style.display = 'none';
+}
+
+function clearActiveTextarea(shouldBlur) {
+var prev = activeTa;
+if (taResizeObserver) taResizeObserver.disconnect();
+activeTa = null;
+lastMirrorTa = null;
+lastMirrorStyleKey = '';
+cachedMetrics = null;
+stopCaretPoll();
+hideCaret();
+if (prev) {
+prev.classList.remove('is-selecting');
+if (shouldBlur && document.activeElement === prev) {
+try { prev.blur(); } catch (e) {}
+}
+}
+}
+
 function startCaretPoll() {
 if (!isTouchCapable || caretPollTimer) return;
 caretPollTimer = setInterval(function() {
 if (!activeTa || document.activeElement !== activeTa || !document.body.contains(activeTa)) {
-stopCaretPoll();
-hideCaret();
+clearActiveTextarea(false);
 return;
 }
-var stateKey = activeTa.selectionStart + ':' + activeTa.selectionEnd + ':' + activeTa.scrollTop + ':' + activeTa.scrollLeft + ':' + activeTa.value.length + ':' + activeTa.style.fontSize + ':' + document.documentElement.style.getPropertyValue('--q-font-scale') + ':' + activeTa.clientWidth + ':' + activeTa.clientHeight + ':' + activeTa.scrollHeight + ':' + activeTa.offsetLeft + ':' + activeTa.offsetTop + ':' + (document.body.classList.contains('mobile-a4-mode') ? 1 : 0);
+if (checkKeyboardClosed()) {
+clearActiveTextarea(true);
+return;
+}
+var stateKey = activeTa.selectionStart + ':' + activeTa.selectionEnd + ':' + activeTa.scrollTop + ':' + activeTa.scrollLeft + ':' + activeTa.value.length + ':' + activeTa.style.fontSize + ':' + document.documentElement.style.getPropertyValue('--q-font-scale');
 if (stateKey !== lastCaretStateKey) {
 lastCaretStateKey = stateKey;
-scheduleCaretUpdate();
+updateCaretNow();
 }
-}, 80);
+}, 150);
 }
 
 function isTargetTextarea(el) {
@@ -9241,14 +9272,82 @@ el.classList.contains('modal-textarea')
 ));
 }
 
-function hideCaret() {
-caretEl.style.display = 'none';
+function syncMirrorStyles(ta) {
+var isA4 = document.body.classList.contains('mobile-a4-mode');
+var qScale = document.documentElement.style.getPropertyValue('--q-font-scale') || '';
+var styleKey = ta.style.fontSize + '|' + qScale + '|' + ta.clientWidth + '|' + ta.offsetWidth + '|' + (isA4 ? 1 : 0);
+
+if (lastMirrorTa === ta && lastMirrorStyleKey === styleKey && cachedMetrics) {
+return cachedMetrics;
+}
+
+var taRect = ta.getBoundingClientRect();
+var taZoom = (ta.offsetWidth > 0 && taRect.width > 0) ? (taRect.width / ta.offsetWidth) : 1;
+var isZoomed = isFinite(taZoom) && Math.abs(taZoom - 1) > 0.02;
+
+var nextZoomStr = isZoomed ? String(taZoom) : '';
+if (mirrorEl.style.zoom !== nextZoomStr) {
+mirrorEl.style.zoom = nextZoomStr;
+}
+
+var cs = window.getComputedStyle(ta);
+for (var i = 0; i < MIRROR_PROPS.length; i++) {
+var p = MIRROR_PROPS[i];
+mirrorEl.style[p] = cs[p];
+}
+mirrorEl.style.webkitTextSizeAdjust = '100%';
+mirrorEl.style.textSizeAdjust = '100%';
+
+var bLeft = parseFloat(cs.borderLeftWidth) || 0;
+var bRight = parseFloat(cs.borderRightWidth) || 0;
+var bTop = parseFloat(cs.borderTopWidth) || 0;
+var padTop = parseFloat(cs.paddingTop) || 0;
+var fontSize = parseFloat(cs.fontSize) || 16;
+var lineH = parseFloat(cs.lineHeight) || (fontSize * 1.6);
+var sbW = Math.max(0, ta.offsetWidth - ta.clientWidth - Math.round(bLeft + bRight));
+
+mirrorEl.style.overflowX = 'hidden';
+mirrorEl.style.overflowY = sbW > 0 ? 'scroll' : 'hidden';
+mirrorEl.style.width = cs.width;
+
+var parsedW = parseFloat(cs.width);
+var cwDiff = mirrorEl.clientWidth - ta.clientWidth;
+if (Math.abs(cwDiff) >= 1 && Math.abs(cwDiff) <= 24 && isFinite(parsedW)) {
+mirrorEl.style.width = (parsedW - cwDiff) + 'px';
+}
+
+mirrorEl.innerHTML = '<span>가</span>\n<span>가</span>';
+var probeSpans = mirrorEl.getElementsByTagName('span');
+var pRect0 = mirrorEl.getBoundingClientRect();
+var pScale0 = (mirrorEl.offsetWidth > 0 && pRect0.width > 0) ? (pRect0.width / mirrorEl.offsetWidth) : 1;
+if (!isFinite(pScale0) || pScale0 <= 0) pScale0 = 1;
+var actualLineH = lineH;
+if (probeSpans.length === 2) {
+var measuredH = (probeSpans[1].getBoundingClientRect().top - probeSpans[0].getBoundingClientRect().top) / pScale0;
+if (isFinite(measuredH) && measuredH > fontSize * 0.8 && measuredH < fontSize * 3) {
+actualLineH = measuredH;
+}
+}
+
+lastMirrorTa = ta;
+lastMirrorStyleKey = styleKey;
+cachedMetrics = {
+isZoomed: isZoomed,
+bLeft: bLeft,
+bTop: bTop,
+padTop: padTop,
+fontSize: fontSize,
+actualLineH: actualLineH,
+caretH: Math.round(fontSize * 1.18),
+caretW: isA4 ? 4 : 2
+};
+return cachedMetrics;
 }
 
 function updateCaretNow() {
 rafId = null;
 
-if (!activeTa || document.activeElement !== activeTa || !document.body.contains(activeTa) || activeTa.readOnly || activeTa.offsetParent === null) {
+if (!activeTa || document.activeElement !== activeTa || !document.body.contains(activeTa) || activeTa.readOnly || activeTa.offsetParent === null || activeTa.clientWidth <= 0) {
 if (activeTa) activeTa.classList.remove('is-selecting');
 hideCaret();
 return;
@@ -9261,40 +9360,14 @@ return;
 }
 activeTa.classList.remove('is-selecting');
 
-var taRect = activeTa.getBoundingClientRect();
-var taZoom = (activeTa.offsetWidth > 0 && taRect.width > 0) ? (taRect.width / activeTa.offsetWidth) : 1;
-mirrorEl.style.zoom = (isFinite(taZoom) && Math.abs(taZoom - 1) > 0.02) ? String(taZoom) : '';
-
-var cs = window.getComputedStyle(activeTa);
-for (var i = 0; i < MIRROR_PROPS.length; i++) {
-var p = MIRROR_PROPS[i];
-mirrorEl.style[p] = cs[p];
-}
-mirrorEl.style.webkitTextSizeAdjust = '100%';
-mirrorEl.style.textSizeAdjust = '100%';
-
-var bLeft = parseFloat(cs.borderLeftWidth) || 0;
-var bRight = parseFloat(cs.borderRightWidth) || 0;
-var bTop = parseFloat(cs.borderTopWidth) || 0;
-var padBottom = parseFloat(cs.paddingBottom) || 0;
-var sbW = Math.max(0, activeTa.offsetWidth - activeTa.clientWidth - Math.round(bLeft + bRight));
-
-mirrorEl.style.overflowX = 'hidden';
-mirrorEl.style.overflowY = sbW > 0 ? 'scroll' : 'hidden';
-mirrorEl.style.width = cs.width;
-
-var parsedW = parseFloat(cs.width);
-var cwDiff = mirrorEl.clientWidth - activeTa.clientWidth;
-if (Math.abs(cwDiff) >= 1 && Math.abs(cwDiff) <= 24 && isFinite(parsedW)) {
-mirrorEl.style.width = (parsedW - cwDiff) + 'px';
-}
+var m = syncMirrorStyles(activeTa);
 
 var val = activeTa.value;
 var pos = activeTa.selectionStart || 0;
 var beforeText = val.slice(0, pos);
 var afterRaw = val.slice(pos);
 var nextNl = afterRaw.indexOf('\n');
-var afterLine = (nextNl === -1 ? afterRaw : afterRaw.slice(0, nextNl)).slice(0, 200);
+var afterLine = (nextNl === -1 ? afterRaw : afterRaw.slice(0, nextNl)).slice(0, 120);
 
 mirrorEl.textContent = beforeText;
 var marker = document.createElement('span');
@@ -9310,27 +9383,6 @@ marker.textContent = '\u200b';
 mirrorEl.appendChild(marker);
 }
 
-var fontSize = parseFloat(cs.fontSize) || 16;
-var lineH = parseFloat(cs.lineHeight) || (fontSize * 1.6);
-
-if (nextNl === -1 && afterRaw.length <= 200 && activeTa.scrollHeight > activeTa.clientHeight && isFinite(parsedW)) {
-var expectedH = taIncludesPadBottom ? activeTa.scrollHeight : (activeTa.scrollHeight + padBottom);
-var hTol = Math.max(6, lineH * 0.45);
-var curW = parseFloat(mirrorEl.style.width) || parsedW;
-var tries = 0;
-while (mirrorEl.clientHeight < expectedH - hTol && tries < 6) {
-curW -= 0.5;
-mirrorEl.style.width = curW + 'px';
-tries++;
-}
-tries = 0;
-while (mirrorEl.clientHeight > expectedH + hTol && tries < 6) {
-curW += 0.5;
-mirrorEl.style.width = curW + 'px';
-tries++;
-}
-}
-
 var mRect = mirrorEl.getBoundingClientRect();
 var mkRect = marker.getBoundingClientRect();
 var mScale = (mirrorEl.offsetWidth > 0 && mRect.width > 0) ? (mRect.width / mirrorEl.offsetWidth) : 1;
@@ -9339,24 +9391,23 @@ if (!isFinite(mScale) || mScale <= 0) mScale = 1;
 var relLeft = (mkRect.left - mRect.left) / mScale;
 var relTop = (mkRect.top - mRect.top) / mScale;
 var mkH = mkRect.height / mScale;
-var caretH = Math.round(fontSize * 1.38);
-var caretW = document.body.classList.contains('mobile-a4-mode') ? 4 : 2;
 
+var lineIdx = Math.max(0, Math.round((relTop + mkH * 0.5 - m.bTop - m.padTop - m.actualLineH * 0.5) / m.actualLineH));
 var innerX = relLeft - activeTa.scrollLeft;
-var innerY = relTop + (mkH > 0 ? (mkH - caretH) / 2 : 0) - activeTa.scrollTop;
+var innerY = m.bTop + m.padTop + lineIdx * m.actualLineH + (m.actualLineH - m.caretH) * 0.5 - activeTa.scrollTop;
 
-var minX = bLeft;
-var maxX = Math.max(bLeft, bLeft + activeTa.clientWidth - caretW);
+var minX = m.bLeft;
+var maxX = Math.max(m.bLeft, m.bLeft + activeTa.clientWidth - m.caretW);
 if (activeTa.scrollWidth <= activeTa.clientWidth + 2) {
 if (innerX < minX) innerX = minX;
 else if (innerX > maxX) innerX = maxX;
-} else if (innerX < minX - 2 || innerX > bLeft + activeTa.clientWidth + 2) {
+} else if (innerX < minX - 2 || innerX > m.bLeft + activeTa.clientWidth + 2) {
 hideCaret();
 return;
 }
 
-var visTop = Math.max(innerY, bTop);
-var visBottom = Math.min(innerY + caretH, bTop + activeTa.clientHeight);
+var visTop = Math.max(innerY, m.bTop);
+var visBottom = Math.min(innerY + m.caretH, m.bTop + activeTa.clientHeight);
 if (visBottom - visTop < 2) {
 hideCaret();
 return;
@@ -9371,99 +9422,155 @@ var x = activeTa.offsetLeft + innerX;
 var y = activeTa.offsetTop + visTop;
 
 caretEl.style.height = Math.round(visBottom - visTop) + 'px';
+if (m.isZoomed) {
+caretEl.style.transform = 'none';
 caretEl.style.left = Math.round(x) + 'px';
 caretEl.style.top = Math.round(y) + 'px';
+} else {
+caretEl.style.left = '0px';
+caretEl.style.top = '0px';
+caretEl.style.transform = 'translate3d(' + Math.round(x) + 'px, ' + Math.round(y) + 'px, 0)';
+}
 caretEl.style.display = 'block';
 }
 
-function scheduleCaretUpdate() {
+function scheduleCaretUpdate(immediate) {
+if (immediate) {
+if (microtaskPending) return;
+microtaskPending = true;
+Promise.resolve().then(function() {
+microtaskPending = false;
+updateCaretNow();
+});
+return;
+}
 if (rafId) return;
 rafId = requestAnimationFrame(updateCaretNow);
 }
 
-window.__updateStaticCaret = scheduleCaretUpdate;
+window.__updateStaticCaret = function() {
+lastMirrorStyleKey = '';
+scheduleCaretUpdate(true);
+};
 
 document.addEventListener('focusin', function(e) {
-if (taResizeObserver) taResizeObserver.disconnect();
 if (isTargetTextarea(e.target)) {
+if (taResizeObserver) taResizeObserver.disconnect();
 activeTa = e.target;
 lastCaretStateKey = '';
+lastMirrorStyleKey = '';
+kbWasOpen = isTouchCapable && window.visualViewport ? (maxViewportH - getViewportHeight() > 120) : false;
 if (taResizeObserver) taResizeObserver.observe(activeTa);
 startCaretPoll();
-scheduleCaretUpdate();
-if (isTouchCapable) {
-setTimeout(scheduleCaretUpdate, 120);
-setTimeout(scheduleCaretUpdate, 300);
-}
+scheduleCaretUpdate(true);
 } else {
-if (activeTa) activeTa.classList.remove('is-selecting');
-activeTa = null;
-stopCaretPoll();
-hideCaret();
+clearActiveTextarea(false);
 }
 });
+
+document.addEventListener('blur', function(e) {
+if (activeTa && e.target === activeTa) {
+clearActiveTextarea(false);
+}
+}, true);
 
 document.addEventListener('focusout', function() {
-if (taResizeObserver) taResizeObserver.disconnect();
-if (activeTa) activeTa.classList.remove('is-selecting');
-activeTa = null;
-stopCaretPoll();
-hideCaret();
+clearActiveTextarea(false);
 });
 
-['input', 'keydown', 'keyup', 'click', 'mousedown', 'mouseup', 'touchend', 'select', 'compositionupdate', 'compositionend'].forEach(function(ev) {
+window.addEventListener('blur', function() {
+clearActiveTextarea(false);
+});
+
+document.addEventListener('visibilitychange', function() {
+if (document.hidden) clearActiveTextarea(false);
+});
+
+['input', 'keydown', 'keyup', 'click', 'mouseup', 'select', 'compositionupdate', 'compositionend'].forEach(function(ev) {
 document.addEventListener(ev, function(e) {
-if (activeTa && (e.target === activeTa || ev === 'mouseup' || ev === 'touchend')) {
-scheduleCaretUpdate();
-if (ev === 'touchend') {
-setTimeout(scheduleCaretUpdate, 60);
-setTimeout(scheduleCaretUpdate, 220);
-}
+if (activeTa && (e.target === activeTa || ev === 'mouseup')) {
+scheduleCaretUpdate(true);
 }
 }, true);
 });
 
+document.addEventListener('touchend', function() {
+if (activeTa) {
+scheduleCaretUpdate(true);
+setTimeout(function() {
+if (activeTa) scheduleCaretUpdate(true);
+}, 80);
+}
+}, true);
+
 document.addEventListener('mousemove', function(e) {
 if (activeTa && e.buttons === 1) {
-scheduleCaretUpdate();
+scheduleCaretUpdate(false);
 }
 }, true);
 
 document.addEventListener('selectionchange', function() {
 if (activeTa && document.activeElement === activeTa) {
-scheduleCaretUpdate();
+scheduleCaretUpdate(true);
 }
 });
 
 document.addEventListener('scroll', function() {
-if (activeTa) scheduleCaretUpdate();
+if (activeTa) scheduleCaretUpdate(false);
 }, true);
 
 window.addEventListener('resize', function() {
-if (activeTa) scheduleCaretUpdate();
+lastMirrorStyleKey = '';
+if (activeTa) scheduleCaretUpdate(false);
+});
+
+window.addEventListener('orientationchange', function() {
+kbWasOpen = false;
+maxViewportH = 0;
+lastMirrorStyleKey = '';
+if (activeTa) {
+setTimeout(function() {
+if (activeTa) scheduleCaretUpdate(false);
+}, 180);
+}
 });
 
 if (document.fonts) {
 if (document.fonts.ready) {
 document.fonts.ready.then(function() {
-if (activeTa) scheduleCaretUpdate();
+lastMirrorStyleKey = '';
+if (activeTa) scheduleCaretUpdate(false);
 });
 }
 if (typeof document.fonts.addEventListener === 'function') {
 document.fonts.addEventListener('loadingdone', function() {
-if (activeTa) scheduleCaretUpdate();
+lastMirrorStyleKey = '';
+if (activeTa) scheduleCaretUpdate(false);
 });
 }
 }
 
 if (window.visualViewport) {
-var onViewportChange = function() {
-if (activeTa && document.activeElement === activeTa) {
-scheduleCaretUpdate();
+window.visualViewport.addEventListener('resize', function() {
+if (!activeTa) {
+var vvH = getViewportHeight();
+if (vvH > maxViewportH) maxViewportH = vvH;
+if (maxViewportH - vvH < 80) kbWasOpen = false;
+return;
 }
-};
-window.visualViewport.addEventListener('resize', onViewportChange);
-window.visualViewport.addEventListener('scroll', onViewportChange);
+if (checkKeyboardClosed()) {
+clearActiveTextarea(true);
+return;
+}
+if (document.activeElement === activeTa) {
+scheduleCaretUpdate(false);
+}
+});
+window.visualViewport.addEventListener('scroll', function() {
+if (activeTa && document.activeElement === activeTa) {
+scheduleCaretUpdate(false);
+}
+});
 }
 })();
 
