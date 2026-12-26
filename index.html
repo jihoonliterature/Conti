@@ -9195,7 +9195,10 @@ scheduleCaretUpdate(false);
 : null;
 
 function getViewportHeight() {
-return (window.visualViewport && window.visualViewport.height) || window.innerHeight || 0;
+if (window.visualViewport) {
+return window.visualViewport.height * (window.visualViewport.scale || 1);
+}
+return window.innerHeight || 0;
 }
 
 function checkKeyboardClosed() {
@@ -9203,7 +9206,7 @@ if (!isTouchCapable || !window.visualViewport) return false;
 var vvH = getViewportHeight();
 if (vvH > maxViewportH) maxViewportH = vvH;
 var shrink = maxViewportH - vvH;
-if (shrink > 120) {
+if (shrink > 150) {
 kbWasOpen = true;
 return false;
 }
@@ -9316,14 +9319,14 @@ if (Math.abs(cwDiff) >= 1 && Math.abs(cwDiff) <= 24 && isFinite(parsedW)) {
 mirrorEl.style.width = (parsedW - cwDiff) + 'px';
 }
 
-mirrorEl.innerHTML = '<span>가</span>\n<span>가</span>';
+mirrorEl.innerHTML = '<span>가</span>\n가\n가\n가\n가\n가\n가\n가\n가\n가\n<span>가</span>';
 var probeSpans = mirrorEl.getElementsByTagName('span');
 var pRect0 = mirrorEl.getBoundingClientRect();
 var pScale0 = (mirrorEl.offsetWidth > 0 && pRect0.width > 0) ? (pRect0.width / mirrorEl.offsetWidth) : 1;
 if (!isFinite(pScale0) || pScale0 <= 0) pScale0 = 1;
 var actualLineH = lineH;
 if (probeSpans.length === 2) {
-var measuredH = (probeSpans[1].getBoundingClientRect().top - probeSpans[0].getBoundingClientRect().top) / pScale0;
+var measuredH = (probeSpans[1].getBoundingClientRect().top - probeSpans[0].getBoundingClientRect().top) / (pScale0 * 10);
 if (isFinite(measuredH) && measuredH > fontSize * 0.8 && measuredH < fontSize * 3) {
 actualLineH = measuredH;
 }
@@ -9459,7 +9462,7 @@ if (taResizeObserver) taResizeObserver.disconnect();
 activeTa = e.target;
 lastCaretStateKey = '';
 lastMirrorStyleKey = '';
-kbWasOpen = isTouchCapable && window.visualViewport ? (maxViewportH - getViewportHeight() > 120) : false;
+kbWasOpen = isTouchCapable && window.visualViewport ? (maxViewportH - getViewportHeight() > 150) : false;
 if (taResizeObserver) taResizeObserver.observe(activeTa);
 startCaretPoll();
 scheduleCaretUpdate(true);
