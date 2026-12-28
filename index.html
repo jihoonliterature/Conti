@@ -526,6 +526,28 @@ cursor: default;
 pointer-events: none;
 }
 
+#airplane-mode-btn .airplane-icon {
+fill: none;
+transition: fill 0.22s ease, stroke 0.22s ease;
+}
+
+#airplane-mode-btn.airplane-active {
+opacity: 1;
+color: rgba(92, 85, 73, 0.78);
+}
+
+#airplane-mode-btn.airplane-active .airplane-icon {
+fill: rgba(92, 85, 73, 0.34);
+}
+
+[data-theme="dark"] #airplane-mode-btn.airplane-active {
+color: rgba(205, 200, 192, 0.8);
+}
+
+[data-theme="dark"] #airplane-mode-btn.airplane-active .airplane-icon {
+fill: rgba(190, 185, 178, 0.32);
+}
+
 .mobile-only-btn {
 display: none;
 }
@@ -2067,7 +2089,7 @@ transform: translateX(-50%) translateY(0);
 ========================= */
 @media screen and (max-width: 768px) {
 .app-header {
-padding: 6px 10px;
+padding: 6px 8px;
 min-height: 48px;
 }
 
@@ -2078,8 +2100,8 @@ gap: 2px;
 }
 
 .btn-icon {
-width: 31px;
-height: 31px;
+width: 29px;
+height: 29px;
 }
 
 .mobile-only-btn {
@@ -2569,6 +2591,12 @@ width: 100%;
 </svg>
 </button>
 </div>
+
+<button type="button" class="btn-icon" id="airplane-mode-btn" onclick="toggleAirplaneMode()" title="비행기 모드 켜기 (렉 방지)">
+<svg class="airplane-icon" width="19" height="19" viewBox="-32 -64 640 640" fill="none" stroke="currentColor" stroke-width="42" stroke-linecap="round" stroke-linejoin="round">
+<path d="M482.3 192c34.2 0 93.7 29 93.7 64c0 36-59.5 64-93.7 64l-116.6 0L265.2 495.9c-5.7 10-16.3 16.1-27.8 16.1l-56.2 0c-10.6 0-18.3-10.2-15.4-20.4l49-171.6L112 320 68.8 377.6c-3 4-7.8 6.4-12.8 6.4l-42 0c-7.8 0-14-6.3-14-14c0-1.3 .2-2.6 .5-3.9L32 256 .5 145.9c-.4-1.3-.5-2.6-.5-3.9c0-7.8 6.3-14 14-14l42 0c5 0 9.8 2.4 12.8 6.4L112 192l102.9 0-49-171.6C162.9 10.2 170.6 0 181.2 0l56.2 0c11.5 0 22.1 6.2 27.8 16.1L365.7 192l116.6 0z"></path>
+</svg>
+</button>
 
 <button type="button" class="btn-icon" id="toggle-sync-btn" title="실시간 동기화 패널 열기/닫기">
 <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -3720,6 +3748,66 @@ let isRestoringFromVault = false;
 let isApplyingRemoteSync = false;
 let isWipingInProgress = false;
 
+let isKillSwitchTriggered = false;
+let isCheckingOut = false;
+let isStatusLockedToWipeNotice = false;
+let airplaneReconnectTimer = null;
+
+let isAirplaneMode = false;
+try {
+isAirplaneMode = localStorage.getItem('nsb_airplane_mode') === '1';
+} catch (e) {}
+
+function updateAirplaneModeUI() {
+const btn = document.getElementById('airplane-mode-btn');
+if (!btn) return;
+btn.classList.toggle('airplane-active', isAirplaneMode);
+btn.setAttribute('aria-pressed', isAirplaneMode ? 'true' : 'false');
+btn.title = isAirplaneMode ? '비행기 모드 해제' : '비행기 모드 켜기 (렉 방지)';
+}
+
+window.toggleAirplaneMode = function() {
+if (isWipingInProgress || isKillSwitchTriggered || isCheckingOut || isCheckingIn) return;
+isStatusLockedToWipeNotice = false;
+if (airplaneReconnectTimer) { clearTimeout(airplaneReconnectTimer); airplaneReconnectTimer = null; }
+
+isAirplaneMode = !isAirplaneMode;
+try {
+localStorage.setItem('nsb_airplane_mode', isAirplaneMode ? '1' : '0');
+} catch (e) {}
+updateAirplaneModeUI();
+
+if (isAirplaneMode) {
+if (mqttDirectDebounceTimer) { clearTimeout(mqttDirectDebounceTimer); mqttDirectDebounceTimer = null; }
+if (yjsBroadcastTimer) { clearTimeout(yjsBroadcastTimer); yjsBroadcastTimer = null; }
+if (ydocSaveTimer) { clearTimeout(ydocSaveTimer); ydocSaveTimer = null; }
+pendingDeltaQueue = {};
+pendingYjsUpdates = [];
+saveData(true);
+startKillSwitchOnlyMqttSession();
+showToast('비행기 모드가 적용되었습니다. (렉 방지)');
+} else {
+updateSyncStatusUI('waiting', '비행기 모드 해제 · 보안 채널 재연결 중...');
+if (ydoc && yStoreMap) {
+populateYDocFromLocal(false);
+} else {
+ensureYjsInitialized(false);
+}
+startDualSyncSession().then(() => {
+if (isAirplaneMode || isWipingInProgress || isKillSwitchTriggered) return;
+if (airplaneReconnectTimer) clearTimeout(airplaneReconnectTimer);
+airplaneReconnectTimer = setTimeout(() => {
+airplaneReconnectTimer = null;
+if (!isAirplaneMode && !isWipingInProgress && !isKillSwitchTriggered) {
+sendMqttHelloAndState();
+broadcastDirectSnapshot();
+}
+}, 500);
+});
+showToast('비행기 모드 해제');
+}
+};
+
 /* =========================================================
 3. DOM 참조, 폴더 관리(0p) & 페이지 전환 (0~7페이지)
 ========================================================= */
@@ -3942,8 +4030,8 @@ contiData: createEmptyContiData()
 folders.push(newFolder);
 if (newFolderInput) newFolderInput.value = '';
 renderFolderList();
-saveData(true);
 syncFolderIndexToRemote();
+saveData(true);
 showToast(`'${name}' 폴더가 추가되었습니다.`);
 };
 
@@ -3959,7 +4047,12 @@ resetLegacyAliasSyncMetaForFolder(activeFolderId);
 updateCoverFolderBadge();
 
 exitFlowchartDeleteMode(false);
-document.querySelectorAll('.accordion-item.is-open').forEach(el => el.classList.remove('is-open'));
+document.querySelectorAll('.accordion-item.is-open').forEach(el => {
+blurIfFocusedInside(el);
+el.classList.remove('is-open');
+const p = el.querySelector('.accordion-panel');
+if (p) p.inert = true;
+});
 syncQuestionInputsFromState(true);
 renderContiPages();
 renderMinimap();
@@ -3990,8 +4083,8 @@ currentFileName = cleaned;
 updateCoverFolderBadge();
 }
 renderFolderList();
-saveData(true);
 syncFolderIndexToRemote();
+saveData(true);
 };
 
 window.deleteFolder = async function(folderId, e) {
@@ -4015,8 +4108,8 @@ updateCoverFolderBadge();
 }
 
 renderFolderList();
-saveData(true);
 syncFolderIndexToRemote();
+saveData(true);
 showToast(`'${folder.name}' 폴더가 삭제되었습니다.`);
 };
 
@@ -4393,6 +4486,8 @@ container.querySelectorAll('.accordion-item.is-open').forEach(other => {
 if (other !== accItem) {
 blurIfFocusedInside(other);
 other.classList.remove('is-open');
+const otherPanel = other.querySelector('.accordion-panel');
+if (otherPanel) otherPanel.inert = true;
 }
 });
 if (!willOpen) blurIfFocusedInside(accItem);
@@ -5578,7 +5673,8 @@ minimapList.appendChild(dividerZone);
 updateMinimapState();
 }
 
-function updateMinimapState() {
+function updateMinimapState(force = false) {
+if (!force && minimapPanel && !minimapPanel.classList.contains('open')) return;
 const memoItem = document.getElementById('minimap-item-global-memo');
 if (memoItem) {
 const memoBox = memoItem.querySelector('.minimap-memo-box');
@@ -5729,19 +5825,21 @@ function saveData(immediate = false) {
 if (!isAppInitialized || isWipingInProgress) return Promise.resolve(false);
 if (immediate) return flushSaveDataNow(false);
 
+const idleMs = isAirplaneMode ? 800 : 300;
+const maxWaitMs = isAirplaneMode ? 5000 : 2000;
+
 hasPendingSave = true;
 if (saveTimeout) clearTimeout(saveTimeout);
 saveTimeout = setTimeout(() => {
 flushSaveDataNow(false);
-}, 300);
+}, idleMs);
 
 if (!saveMaxWaitTimer) {
 saveMaxWaitTimer = setTimeout(() => {
 if (hasPendingSave) flushSaveDataNow(false);
-}, 2000);
+}, maxWaitMs);
 }
 }
-
 function flushPendingOnLeave() {
 if (!isAppInitialized || isWipingInProgress) return;
 if (hasPendingSave || ydocSaveTimer) {
@@ -5755,8 +5853,14 @@ if (document.visibilityState === 'hidden') {
 flushPendingOnLeave();
 } else if (document.visibilityState === 'visible') {
 const now = Date.now();
-if (currentRoomHash && currentCryptoKey && !isWipingInProgress && (now - lastResumeSyncTime > 5000)) {
+if (currentRoomHash && currentCryptoKey && !isWipingInProgress && !isKillSwitchTriggered && !isCheckingOut && (now - lastResumeSyncTime > 5000)) {
 lastResumeSyncTime = now;
+if (isAirplaneMode) {
+if (typeof mqtt === 'undefined' || !isAnyMqttBrokerConnected()) {
+startKillSwitchOnlyMqttSession();
+}
+return;
+}
 if (typeof Peer === 'undefined' || typeof mqtt === 'undefined') {
 startDualSyncSession();
 } else {
@@ -6080,7 +6184,7 @@ await clearDB('nsb_ydoc_binary');
 }
 
 window.restoreFromVault = async function(index) {
-if (isRestoringFromVault || isWipingInProgress) return;
+if (isRestoringFromVault || isWipingInProgress || isKillSwitchTriggered || isCheckingOut) return;
 const snap = snapshotVault[index];
 if (!snap || !snap.data) return;
 
@@ -6129,7 +6233,9 @@ state: buildCrdtStateMap()
 getAllOpenConnections().forEach(conn => { sendEncryptedP2P(conn, forceRestoreMsg); });
 broadcastMqttMessage(forceRestoreMsg);
 broadcastDirectSnapshot();
-showToast('선택한 시점으로 복원 및 동기화 완료!');
+showToast(isAirplaneMode
+? '선택한 시점으로 복원되었습니다. (비행기 모드 해제 시 동기화)'
+: '선택한 시점으로 복원 및 동기화 완료!');
 } finally {
 isRestoringFromVault = false;
 }
@@ -6602,12 +6708,12 @@ offset += chunkLen;
 return out;
 }
 
-async function encryptPayloadWithKey(uint8Data, cryptoKeyObj) {
+async function encryptPayloadWithKey(uint8Data, cryptoKeyObj, forceFallbackCipher = false) {
 const keyObj = cryptoKeyObj || currentCryptoKey;
 if (!keyObj) return null;
 const iv = getRandomBytes(12);
 
-if (!peerNeedsFallbackCipher && keyObj.subtleKey && window.crypto && window.crypto.subtle) {
+if (!forceFallbackCipher && !peerNeedsFallbackCipher && keyObj.subtleKey && window.crypto && window.crypto.subtle) {
 try {
 const encryptedBuf = await window.crypto.subtle.encrypt({ name: 'AES-GCM', iv }, keyObj.subtleKey, uint8Data);
 const encryptedBytes = new Uint8Array(encryptedBuf);
@@ -6718,6 +6824,17 @@ function updatePeerCountStatus() {
 const rtcCount = getConnectedWebRTCPeerCount();
 const mqttCount = getActiveMqttPeerCount();
 const totalPeers = Math.max(rtcCount, mqttCount);
+if (isStatusLockedToWipeNotice) {
+if (!isAirplaneMode && totalPeers > 0) {
+isStatusLockedToWipeNotice = false;
+} else {
+return;
+}
+}
+if (isAirplaneMode) {
+updateSyncStatusUI('', '✈️ 비행기 모드 적용됨 (킬스위치 수신만 활성)');
+return;
+}
 const relayReady = isAnyMqttBrokerConnected();
 
 if (totalPeers > 0) {
@@ -6736,8 +6853,10 @@ let yjsBroadcastTimer = null;
 
 async function executeLocalWipeFromRemote() {
 if (isWipingInProgress) return;
+isKillSwitchTriggered = true;
 isWipingInProgress = true;
 isApplyingRemoteSync = true;
+if (airplaneReconnectTimer) { clearTimeout(airplaneReconnectTimer); airplaneReconnectTimer = null; }
 
 try {
 if (saveTimeout) { clearTimeout(saveTimeout); saveTimeout = null; }
@@ -6763,6 +6882,8 @@ activeCenterEditor = null;
 updateContiFontSizeButtonState();
 
 destroyAllSyncSessions();
+currentRoomHash = '';
+currentCryptoKey = null;
 if (ydoc) {
 try { ydoc.destroy(); } catch (e) {}
 ydoc = null;
@@ -6788,6 +6909,9 @@ if (editorModal.classList.contains('show')) {
 editorModal.classList.remove('show');
 activeModalTarget = null;
 }
+closeVaultModal();
+closeCheckInModal();
+if (guideModal) guideModal.classList.remove('show');
 
 try { localStorage.removeItem('nsb_unified_backup'); } catch (e) {}
 await clearDB('nsb_app_data');
@@ -6818,8 +6942,11 @@ syncContiDOMWithData(true);
 } finally {
 isApplyingRemoteSync = false;
 isWipingInProgress = false;
+isKillSwitchTriggered = false;
 }
 
+isStatusLockedToWipeNotice = true;
+updateSyncStatusUI('error', '보안 체크아웃(Kill Switch)됨 · 모든 데이터가 삭제되었습니다');
 const isolatedCreds = generateComplexCredentials();
 await applyRoomAndConnect(isolatedCreds.roomNumber, isolatedCreds.password);
 updateSyncStatusUI('error', '보안 체크아웃(Kill Switch)됨 · 모든 데이터가 삭제되었습니다');
@@ -6874,7 +7001,7 @@ if (origin === 'local') {
 pendingYjsUpdates.push(update);
 clearTimeout(yjsBroadcastTimer);
 yjsBroadcastTimer = setTimeout(() => {
-if (ydoc !== targetDoc || isWipingInProgress || pendingYjsUpdates.length === 0) return;
+if (ydoc !== targetDoc || isWipingInProgress || isAirplaneMode || isKillSwitchTriggered || isCheckingOut || pendingYjsUpdates.length === 0) return;
 const batch = pendingYjsUpdates.slice();
 pendingYjsUpdates = [];
 if (batch.length === 1) {
@@ -6929,7 +7056,9 @@ lastLocalEditTimeByKey[targetKey] = Date.now();
 if (options.explicitEmpty !== undefined) explicitDeleteFlags[targetKey] = !!options.explicitEmpty;
 if (options.isEdit !== false) unsyncedEditKeys.add(targetKey);
 if (typeof value === 'string' && syncBaseValues[targetKey] === undefined) syncBaseValues[targetKey] = value;
+if (!isAirplaneMode) {
 enqueueSyncField(targetKey, value, nowTs, nextVC, options, isAlias);
+}
 };
 
 if (key === 'nq:folders:index' || key.startsWith('fld:')) {
@@ -6945,6 +7074,11 @@ commitKey(key, true);
 }
 } else {
 commitKey(key, false);
+}
+
+if (isAirplaneMode) {
+if (!hasPendingSave) saveData();
+return;
 }
 
 clearTimeout(mqttDirectDebounceTimer);
@@ -7676,34 +7810,66 @@ broadcastDeltaState(mergedBackToYDoc);
 }
 }
 
-async function sendEncryptedP2P(conn, obj) {
+async function sendEncryptedP2P(conn, obj, options = {}) {
+if (isAirplaneMode && !options.bypassAirplane) return false;
+if (isKillSwitchTriggered && !options.bypassKillSwitch) return false;
 try {
 const payloadObj = Object.assign({ sender: myDeviceId }, obj);
 const bytes = new TextEncoder().encode(JSON.stringify(payloadObj));
-const encrypted = await encryptPayload(bytes);
-if (encrypted && conn && conn.open) conn.send({ sender: myDeviceId, payload: encrypted });
+const encrypted = await encryptPayloadWithKey(bytes, currentCryptoKey, !!options.forceFallbackCipher);
+if (encrypted && conn && conn.open) {
+conn.send({ sender: myDeviceId, payload: encrypted });
+return true;
+}
 } catch (e) {}
+return false;
 }
 
 function broadcastMqttMessage(obj, options = {}) {
+if (isAirplaneMode && !options.bypassAirplane) return Promise.resolve(false);
+if (isKillSwitchTriggered && !options.bypassKillSwitch) return Promise.resolve(false);
 const targetHash = options.roomHash || currentRoomHash;
 const targetKey = options.cryptoKey || currentCryptoKey;
-if (!targetHash || !targetKey || isWipingInProgress) return;
+if (!targetHash || !targetKey || isWipingInProgress) return Promise.resolve(false);
+
+const topic = `butterflynote/v2/${targetHash}${options.topicSuffix || ''}`;
+const pubOpts = {
+qos: options.qos || 0,
+retain: !!options.retain
+};
 
 try {
 const payloadObj = Object.assign({ sender: myDeviceId }, obj);
 const bytes = new TextEncoder().encode(JSON.stringify(payloadObj));
-encryptPayloadWithKey(bytes, targetKey).then(encryptedStr => {
-if (!encryptedStr) return;
+return encryptPayloadWithKey(bytes, targetKey, !!options.forceFallbackCipher).then(encryptedStr => {
+if (!encryptedStr) return false;
 const packetStr = JSON.stringify({ sender: myDeviceId, payload: encryptedStr });
-const topic = `butterflynote/v2/${targetHash}`;
-mqttClients.forEach(c => { if (c && c.connected) c.publish(topic, packetStr, { qos: 0 }); });
+const connectedClients = Array.isArray(options.targetClients)
+? options.targetClients.filter(c => c && c.connected)
+: mqttClients.filter(c => c && c.connected);
+if (connectedClients.length === 0) return false;
+return Promise.all(connectedClients.map(c => new Promise(resolve => {
+let settled = false;
+const done = (ok) => { if (!settled) { settled = true; resolve(ok); } };
+const timer = setTimeout(() => done(false), 1500);
+try {
+c.publish(topic, packetStr, pubOpts, (err) => {
+clearTimeout(timer);
+done(!err);
 });
-} catch (e) {}
+} catch (e) {
+clearTimeout(timer);
+done(false);
+}
+}))).then(results => results.some(Boolean));
+}).catch(() => false);
+} catch (e) {
+return Promise.resolve(false);
+}
 }
 
 function broadcastDeltaState(deltaStateObj) {
-if (isApplyingRemoteSync || isWipingInProgress) return;
+if (isApplyingRemoteSync || isWipingInProgress || isKillSwitchTriggered || isAirplaneMode) return;
 if (!deltaStateObj || Object.keys(deltaStateObj).length === 0) return;
 const msg = { type: 'delta_update', msgId: createSyncMsgId(), state: deltaStateObj };
 getAllOpenConnections().forEach(conn => { sendEncryptedP2P(conn, msg); });
@@ -7711,21 +7877,21 @@ broadcastMqttMessage(msg);
 }
 
 function broadcastDirectSnapshot() {
-if (isApplyingRemoteSync || isWipingInProgress) return;
+if (isApplyingRemoteSync || isWipingInProgress || isKillSwitchTriggered || isAirplaneMode) return;
 const msg = { type: 'state_update', msgId: createSyncMsgId(), state: buildCrdtStateMap() };
 getAllOpenConnections().forEach(conn => { sendEncryptedP2P(conn, msg); });
 broadcastMqttMessage(msg);
 }
 
 async function broadcastYjsUpdate(update) {
-if (isApplyingRemoteSync || isWipingInProgress) return;
+if (isApplyingRemoteSync || isWipingInProgress || isKillSwitchTriggered || isAirplaneMode) return;
 const msg = { type: 'yjs_update', msgId: createSyncMsgId(), update: Array.from(update) };
 getAllOpenConnections().forEach(conn => { sendEncryptedP2P(conn, msg); });
 broadcastMqttMessage(msg);
 }
 
 async function sendMqttHelloAndState(targetClient = null) {
-if (!currentRoomHash || !currentCryptoKey || isWipingInProgress) return;
+if (isAirplaneMode || isKillSwitchTriggered || !currentRoomHash || !currentCryptoKey || isWipingInProgress) return;
 try {
 const innerMsg = {
 type: 'hello',
@@ -7736,7 +7902,7 @@ sv: (Y && ydoc) ? Array.from(Y.encodeStateVector(ydoc)) : null,
 needReply: true
 };
 const encryptedStr = await encryptPayload(new TextEncoder().encode(JSON.stringify(innerMsg)));
-if (!encryptedStr) return;
+if (!encryptedStr || isAirplaneMode || isKillSwitchTriggered || isWipingInProgress) return;
 const packetStr = JSON.stringify({ sender: myDeviceId, payload: encryptedStr });
 const topic = `butterflynote/v2/${currentRoomHash}`;
 
@@ -7745,24 +7911,31 @@ else mqttClients.forEach(c => { if (c && c.connected) c.publish(topic, packetStr
 } catch (e) {}
 }
 
-async function handleIncomingSyncPacket(packet, p2pConn = null) {
+async function handleIncomingSyncPacket(packet, p2pConn = null, isKillSwitchChannel = false) {
 try {
-if (!packet || isWipingInProgress) return;
+if (!packet || isWipingInProgress || isKillSwitchTriggered) return;
+if (isAirplaneMode && !isKillSwitchChannel) return;
 const encStr = packet.payload || packet.data || packet.e2ee;
 if (!encStr) return;
 
+if (!isKillSwitchChannel) {
 const packetSig = encStr.slice(0, 32) + encStr.slice(-16);
 if (packetSig === lastReceivedMsgHash) return;
 lastReceivedMsgHash = packetSig;
+}
 
 const decryptedBytes = await decryptPayload(encStr);
-if (!decryptedBytes) return;
+if (!decryptedBytes || isWipingInProgress || isKillSwitchTriggered) return;
 
 const msg = JSON.parse(new TextDecoder().decode(decryptedBytes));
 if (!msg) return;
 
 const senderId = msg.sender || packet.sender;
-if (senderId && senderId !== myDeviceId) {
+if (senderId && senderId === myDeviceId) return;
+
+if (isAirplaneMode && msg.type !== 'kill-switch-wipe') return;
+
+if (!isKillSwitchChannel && !isAirplaneMode && senderId) {
 const wasKnown = mqttSeenPeers.has(senderId);
 mqttSeenPeers.set(senderId, Date.now());
 updatePeerCountStatus();
@@ -7773,9 +7946,18 @@ if (msg.type === 'ping') return;
 if (msg.msgId && hasSeenSyncMsgId(msg.msgId)) return;
 
 if (msg.type === 'kill-switch-wipe') {
-if (p2pConn && p2pConn.open) sendEncryptedP2P(p2pConn, { type: 'wipe_ack' });
-broadcastMqttMessage({ type: 'wipe_ack' });
-setTimeout(() => { executeLocalWipeFromRemote(); }, 60);
+if (isKillSwitchTriggered || isWipingInProgress) return;
+isKillSwitchTriggered = true;
+const ackTasks = [];
+if (p2pConn && p2pConn.open) {
+ackTasks.push(sendEncryptedP2P(p2pConn, { type: 'wipe_ack' }, { bypassAirplane: true, bypassKillSwitch: true, forceFallbackCipher: true }));
+}
+ackTasks.push(broadcastMqttMessage({ type: 'wipe_ack' }, { bypassAirplane: true, bypassKillSwitch: true, forceFallbackCipher: true }));
+await Promise.race([
+Promise.all(ackTasks),
+new Promise(r => setTimeout(r, 250))
+]);
+executeLocalWipeFromRemote();
 return;
 }
 
@@ -7789,6 +7971,7 @@ if (msg.type === 'force_restore' && msg.snapshot) {
 const incomingTs = msg.restoreTs || getNextLogicalTimestamp();
 observeRemoteTimestamp(incomingTs);
 await saveSnapshotToVault('원격 복원 수신 전 자동 백업', true);
+if (isWipingInProgress || isKillSwitchTriggered || isCheckingOut) return;
 applyFullRestoreSnapshotData(msg.snapshot, incomingTs);
 if (msg.state && typeof msg.state === 'object') {
 Object.keys(msg.state).forEach(k => {
@@ -7859,25 +8042,47 @@ if (peerInstance) { try { peerInstance.destroy(); } catch (e) {} peerInstance = 
 }
 
 function destroyAllSyncSessions() {
+if (airplaneReconnectTimer) { clearTimeout(airplaneReconnectTimer); airplaneReconnectTimer = null; }
 destroyMqttRelaySession();
 destroyP2PSession();
 }
 
 let syncLibsLoadPromise = null;
 let syncSessionSeq = 0;
+const scriptLoadPromises = new Map();
 
 function loadExternalScriptOnce(src, checkLoaded) {
 if (checkLoaded()) return Promise.resolve(true);
-return new Promise((resolve) => {
+if (scriptLoadPromises.has(src)) return scriptLoadPromises.get(src);
+
+const promise = new Promise((resolve) => {
+let settled = false;
+const finish = (ok) => {
+if (settled) return;
+settled = true;
+clearTimeout(timer);
+scriptLoadPromises.delete(src);
+resolve(ok);
+};
 const existing = document.querySelector(`script[src="${src}"]`);
 if (existing) existing.remove();
 const s = document.createElement('script');
 s.src = src;
 s.async = true;
-s.onload = () => resolve(true);
-s.onerror = () => { s.remove(); resolve(false); };
+const timer = setTimeout(() => {
+try { s.remove(); } catch (e) {}
+finish(checkLoaded());
+}, 10000);
+s.onload = () => finish(checkLoaded());
+s.onerror = () => {
+try { s.remove(); } catch (e) {}
+finish(false);
+};
 document.head.appendChild(s);
 });
+
+scriptLoadPromises.set(src, promise);
+return promise;
 }
 
 async function ensureSyncLibrariesLoaded() {
@@ -7891,8 +8096,62 @@ loadExternalScriptOnce('https://cdn.jsdelivr.net/npm/mqtt@5.10.3/dist/mqtt.min.j
 await syncLibsLoadPromise;
 }
 
+async function ensureMqttLibraryLoaded() {
+if (typeof mqtt !== 'undefined') return true;
+return await loadExternalScriptOnce('https://cdn.jsdelivr.net/npm/mqtt@5.10.3/dist/mqtt.min.js', () => typeof mqtt !== 'undefined');
+}
+
+async function startKillSwitchOnlyMqttSession() {
+const mySeq = ++syncSessionSeq;
+destroyAllSyncSessions();
+if (!isStatusLockedToWipeNotice && !isCheckingOut) {
+updateSyncStatusUI('', '✈️ 비행기 모드 적용됨 (킬스위치 수신만 활성)');
+}
+const targetRoomHash = currentRoomHash;
+if (!targetRoomHash) return;
+const ok = await ensureMqttLibraryLoaded();
+if (!ok || mySeq !== syncSessionSeq || currentRoomHash !== targetRoomHash || !isAirplaneMode || isWipingInProgress) return;
+const ksTopic = `butterflynote/v2/${targetRoomHash}/ks`;
+
+MQTT_BROKERS.forEach((brokerUrl) => {
+try {
+const client = mqtt.connect(brokerUrl, {
+keepalive: 60,
+reconnectPeriod: 8000,
+connectTimeout: 10000,
+clean: true,
+clientId: 'nsb_ks_' + myDeviceId.slice(-8) + '_' + Math.random().toString(36).slice(2, 6)
+});
+
+client.on('connect', () => {
+if (!mqttClients.includes(client) || !isAirplaneMode || isWipingInProgress) return;
+client.subscribe(ksTopic, { qos: 1 }, () => {});
+});
+
+client.on('message', async (receivedTopic, payloadBuf) => {
+if (!mqttClients.includes(client) || !isAirplaneMode || receivedTopic !== ksTopic || isWipingInProgress || isKillSwitchTriggered) return;
+try {
+const packet = JSON.parse(new TextDecoder().decode(payloadBuf));
+if (!packet || packet.sender === myDeviceId) return;
+await handleIncomingSyncPacket(packet, null, true);
+} catch (e) {}
+});
+
+client.on('close', () => { if (mqttClients.includes(client)) updatePeerCountStatus(); });
+client.on('error', () => { if (mqttClients.includes(client)) updatePeerCountStatus(); });
+mqttClients.push(client);
+} catch (e) {}
+});
+}
+
 window.addEventListener('online', () => {
-if (!currentRoomHash || isWipingInProgress) return;
+if (!currentRoomHash || isWipingInProgress || isKillSwitchTriggered || isCheckingOut) return;
+if (isAirplaneMode) {
+if (typeof mqtt === 'undefined' || !isAnyMqttBrokerConnected()) {
+startKillSwitchOnlyMqttSession();
+}
+return;
+}
 if (typeof Peer === 'undefined' || typeof mqtt === 'undefined') {
 startDualSyncSession();
 return;
@@ -7912,17 +8171,22 @@ connectToOtherSlots();
 async function startDualSyncSession() {
 const mySeq = ++syncSessionSeq;
 destroyAllSyncSessions();
+if (isAirplaneMode) {
+await startKillSwitchOnlyMqttSession();
+return;
+}
 const targetRoomHash = currentRoomHash;
 if (!targetRoomHash) return;
 await ensureSyncLibrariesLoaded();
-if (mySeq !== syncSessionSeq || currentRoomHash !== targetRoomHash || isWipingInProgress) return;
+if (mySeq !== syncSessionSeq || currentRoomHash !== targetRoomHash || isWipingInProgress || isAirplaneMode) return;
 startMqttRelaySession();
 startP2PSession(0);
 }
 
 function startMqttRelaySession() {
-if (typeof mqtt === 'undefined' || !currentRoomHash) return;
+if (isAirplaneMode || typeof mqtt === 'undefined' || !currentRoomHash) return;
 const topic = `butterflynote/v2/${currentRoomHash}`;
+const ksTopic = `${topic}/ks`;
 
 MQTT_BROKERS.forEach((brokerUrl) => {
 try {
@@ -7935,23 +8199,34 @@ clientId: 'nsb_' + myDeviceId.slice(-8) + '_' + Math.random().toString(36).slice
 });
 
 client.on('connect', () => {
-if (!mqttClients.includes(client)) return;
+if (!mqttClients.includes(client) || isWipingInProgress || isKillSwitchTriggered) return;
+client.subscribe(ksTopic, { qos: 1 }, () => {
+if (!mqttClients.includes(client) || isWipingInProgress || isKillSwitchTriggered) return;
 client.subscribe(topic, { qos: 0 }, (err) => {
-if (!err) { updatePeerCountStatus(); sendMqttHelloAndState(client); }
+if (!err && mqttClients.includes(client) && !isAirplaneMode && !isWipingInProgress && !isKillSwitchTriggered) {
+updatePeerCountStatus();
+setTimeout(() => {
+if (mqttClients.includes(client) && client.connected && !isAirplaneMode && !isWipingInProgress && !isKillSwitchTriggered) {
+sendMqttHelloAndState(client);
+}
+}, 120);
+}
+});
 });
 });
 
 client.on('message', async (receivedTopic, payloadBuf) => {
-if (receivedTopic !== topic || isWipingInProgress) return;
+if (!mqttClients.includes(client) || isWipingInProgress || isKillSwitchTriggered) return;
+if (receivedTopic !== topic && receivedTopic !== ksTopic) return;
 try {
 const packet = JSON.parse(new TextDecoder().decode(payloadBuf));
 if (!packet || packet.sender === myDeviceId) return;
-await handleIncomingSyncPacket(packet, null);
+await handleIncomingSyncPacket(packet, null, receivedTopic === ksTopic);
 } catch (e) {}
 });
 
-client.on('close', updatePeerCountStatus);
-client.on('error', updatePeerCountStatus);
+client.on('close', () => { if (mqttClients.includes(client)) updatePeerCountStatus(); });
+client.on('error', () => { if (mqttClients.includes(client)) updatePeerCountStatus(); });
 mqttClients.push(client);
 } catch (e) {}
 });
@@ -7963,28 +8238,46 @@ updatePeerCountStatus();
 }
 
 function startP2PSession(slotIndex) {
-if (typeof Peer === 'undefined' || !currentRoomHash) return;
+if (isAirplaneMode || typeof Peer === 'undefined' || !currentRoomHash) return;
 currentSlotIndex = slotIndex;
 const peerId = `${currentRoomHash}-slot${slotIndex}`;
-peerInstance = new Peer(peerId, { config: { iceServers: ICE_SERVERS_CONFIG } });
+const thisPeer = new Peer(peerId, { config: { iceServers: ICE_SERVERS_CONFIG } });
+peerInstance = thisPeer;
 
-peerInstance.on('open', () => { updatePeerCountStatus(); connectToOtherSlots(); });
-peerInstance.on('connection', setupPeerConnection);
-peerInstance.on('error', (err) => {
+thisPeer.on('open', () => {
+if (peerInstance !== thisPeer || isAirplaneMode || isWipingInProgress) return;
+updatePeerCountStatus();
+connectToOtherSlots();
+});
+thisPeer.on('connection', (conn) => {
+if (peerInstance !== thisPeer || isAirplaneMode || isWipingInProgress) {
+try { conn.close(); } catch (e) {}
+return;
+}
+setupPeerConnection(conn);
+});
+thisPeer.on('error', (err) => {
+if (peerInstance !== thisPeer || isAirplaneMode || isWipingInProgress) return;
 if (err.type === 'unavailable-id') {
 if (slotIndex < MAX_SLOTS - 1) { destroyP2PSession(); startP2PSession(slotIndex + 1); }
 else updatePeerCountStatus();
 }
 });
-peerInstance.on('disconnected', () => {
-if (!isWipingInProgress && peerInstance && !peerInstance.destroyed) peerInstance.reconnect();
+thisPeer.on('disconnected', () => {
+if (peerInstance === thisPeer && !isAirplaneMode && !isWipingInProgress && !thisPeer.destroyed) {
+try { thisPeer.reconnect(); } catch (e) {}
+}
 });
 
-reconnectInterval = setInterval(() => { connectToOtherSlots(); updatePeerCountStatus(); }, 10000);
+reconnectInterval = setInterval(() => {
+if (peerInstance !== thisPeer || isAirplaneMode || isWipingInProgress) return;
+connectToOtherSlots();
+updatePeerCountStatus();
+}, 10000);
 }
 
 function connectToOtherSlots() {
-if (!peerInstance || peerInstance.disconnected || peerInstance.destroyed) return;
+if (isAirplaneMode || isWipingInProgress || isKillSwitchTriggered || !peerInstance || peerInstance.disconnected || peerInstance.destroyed) return;
 for (let i = 0; i < MAX_SLOTS; i++) {
 if (i === currentSlotIndex) continue;
 const targetId = `${currentRoomHash}-slot${i}`;
@@ -8006,6 +8299,10 @@ if (pendingConnections.has(conn.peer)) {
 clearTimeout(pendingConnections.get(conn.peer).timer);
 pendingConnections.delete(conn.peer);
 }
+if (isAirplaneMode || isWipingInProgress || isKillSwitchTriggered) {
+try { conn.close(); } catch (e) {}
+return;
+}
 if (!peerConnectionsMap.has(conn.peer)) peerConnectionsMap.set(conn.peer, new Set());
 peerConnectionsMap.get(conn.peer).add(conn);
 updatePeerCountStatus();
@@ -8021,7 +8318,7 @@ needReply: true
 });
 
 conn.on('data', async (packet) => {
-if (!isWipingInProgress) await handleIncomingSyncPacket(packet, conn);
+if (!isWipingInProgress && !isKillSwitchTriggered) await handleIncomingSyncPacket(packet, conn);
 });
 conn.on('close', () => {
 if (peerConnectionsMap.has(conn.peer)) peerConnectionsMap.get(conn.peer).delete(conn);
@@ -8044,12 +8341,19 @@ const nextHash = await deriveHashedRoomId(nextRoom, nextPw);
 const nextKey = await deriveAesGcmKey(nextRoom, nextPw);
 if (mySeq !== roomConnectSeq || isWipingInProgress) return;
 
+const roomChanged = Boolean(currentRoomHash && currentRoomHash !== nextHash);
 currentRoomNumber = nextRoom;
 currentPassword = nextPw;
 currentRoomHash = nextHash;
 currentCryptoKey = nextKey;
 peerNeedsFallbackCipher = false;
 lastReceivedMsgHash = '';
+if (roomChanged) {
+if (pendingFlowchartRetryTimer) { clearTimeout(pendingFlowchartRetryTimer); pendingFlowchartRetryTimer = null; }
+if (pendingEntryRetryTimer) { clearTimeout(pendingEntryRetryTimer); pendingEntryRetryTimer = null; }
+pendingRemoteFlowcharts = {};
+pendingRemoteEntries = {};
+}
 
 const roomDisp = document.getElementById('sync-room-display');
 const pwDisp = document.getElementById('sync-pw-display');
@@ -8060,11 +8364,16 @@ await saveToDB('nsb_sync_credentials', { roomNumber: currentRoomNumber, password
 if (mySeq !== roomConnectSeq || isWipingInProgress) return;
 
 populateYDocFromLocal(false);
-startDualSyncSession();
+await startDualSyncSession();
 }
 
 window.forceReconnectAll = async function() {
 if (!currentRoomHash || !currentCryptoKey) return;
+if (isAirplaneMode) {
+showToast('비행기 모드가 적용되어 있습니다. 먼저 해제해 주세요.');
+return;
+}
+isStatusLockedToWipeNotice = false;
 showToast('즉시 동기화 신호를 전송했습니다.');
 updateSyncStatusUI('waiting', '듀얼 보안 채널 재연결 및 전체 동기화 전송 중...');
 if (typeof Peer === 'undefined' || typeof mqtt === 'undefined') await startDualSyncSession();
@@ -8151,7 +8460,7 @@ confirmCheckIn();
 
 let isCheckingIn = false;
 window.confirmCheckIn = async function() {
-if (isCheckingIn || isWipingInProgress) return;
+if (isCheckingIn || isWipingInProgress || isKillSwitchTriggered || isCheckingOut) return;
 let rVal = document.getElementById('checkin-room-input').value.trim();
 let pVal = document.getElementById('checkin-pw-input').value.trim();
 
@@ -8170,6 +8479,7 @@ return;
 }
 
 isCheckingIn = true;
+isStatusLockedToWipeNotice = false;
 try {
 await saveSnapshotToVault('Check In 직전 자동 백업', true);
 closeCheckInModal();
@@ -8196,14 +8506,18 @@ bindYDocEvents(ydoc);
 
 populateYDocFromLocal(false);
 await applyRoomAndConnect(rVal, pVal);
-showToast('동기화 방에 접속했습니다.');
+showToast(isAirplaneMode
+? '동기화 방이 변경되었습니다. (비행기 모드 해제 시 동기화)'
+: '동기화 방에 접속했습니다.');
 } finally {
 isCheckingIn = false;
 }
 };
 
 window.handleCheckOut = async function() {
-if (isWipingInProgress || isCheckingIn) return;
+if (isWipingInProgress || isCheckingIn || isKillSwitchTriggered || isCheckingOut) return;
+isCheckingOut = true;
+isStatusLockedToWipeNotice = false;
 const checkoutBtn = document.querySelector('.btn-checkout');
 const origBtnText = checkoutBtn ? checkoutBtn.textContent : 'Check Out';
 if (checkoutBtn) { checkoutBtn.disabled = true; checkoutBtn.textContent = '킬스위치 작동 중...'; }
@@ -8211,11 +8525,46 @@ updateSyncStatusUI('waiting', '원격 파기 신호 전송 및 새 보안 방 �
 
 try {
 await saveSnapshotToVault('Check Out 직전 자동 백업', true);
+
+if (!isAnyMqttBrokerConnected()) {
+if (isAirplaneMode) {
+await startKillSwitchOnlyMqttSession();
+} else if (typeof mqtt === 'undefined') {
+await startDualSyncSession();
+} else {
+destroyMqttRelaySession();
+startMqttRelaySession();
+}
+}
+for (let w = 0; w < 20; w++) {
+const connectedCount = mqttClients.filter(c => c && c.connected).length;
+if (connectedCount >= MQTT_BROKERS.length) break;
+if (connectedCount > 0 && w >= 6) break;
+await new Promise(r => setTimeout(r, 100));
+}
+
 const ksObj = { action: 'WIPE_ALL', by: myDeviceId, t: Date.now() };
 if (ydoc && yStoreMap) ydoc.transact(() => { yStoreMap.set('__KILL_SWITCH__', ksObj); }, 'local');
 
 const ksMsg = { type: 'state_update', msgId: createSyncMsgId(), state: { '__KILL_SWITCH__': ksObj } };
 const wipePacket = { type: 'kill-switch-wipe', msgId: createSyncMsgId(), ts: Date.now(), sender: myDeviceId };
+const ksPublishedClients = new Set();
+
+const publishRetainedKsToReadyBrokers = () => {
+const targetClients = mqttClients.filter(c => c && c.connected && !ksPublishedClients.has(c));
+if (targetClients.length === 0) return Promise.resolve(false);
+targetClients.forEach(c => ksPublishedClients.add(c));
+return broadcastMqttMessage(wipePacket, {
+topicSuffix: '/ks',
+qos: 1,
+retain: true,
+bypassAirplane: true,
+forceFallbackCipher: true,
+targetClients
+});
+};
+
+const ksPublishPromises = [publishRetainedKsToReadyBrokers()];
 
 let ackReceived = false;
 const ackPromise = new Promise(resolve => {
@@ -8230,13 +8579,17 @@ resolve(false);
 
 for (let i = 0; i < 3; i++) {
 if (ackReceived) break;
-getAllOpenConnections().forEach(conn => { sendEncryptedP2P(conn, ksMsg); sendEncryptedP2P(conn, wipePacket); });
-broadcastMqttMessage(ksMsg);
-broadcastMqttMessage(wipePacket);
+ksPublishPromises.push(publishRetainedKsToReadyBrokers());
+getAllOpenConnections().forEach(conn => {
+sendEncryptedP2P(conn, ksMsg, { bypassAirplane: true, forceFallbackCipher: true });
+sendEncryptedP2P(conn, wipePacket, { bypassAirplane: true, forceFallbackCipher: true });
+});
+broadcastMqttMessage(ksMsg, { bypassAirplane: true, forceFallbackCipher: true });
+broadcastMqttMessage(wipePacket, { bypassAirplane: true, forceFallbackCipher: true });
 if (i < 2 && !ackReceived) await new Promise(r => setTimeout(r, 250));
 }
 
-await ackPromise;
+await Promise.all([ackPromise, ...ksPublishPromises]);
 await new Promise(r => setTimeout(r, 200));
 
 isWipingInProgress = true;
@@ -8254,6 +8607,8 @@ recentReceivedMsgIds = [];
 recentReceivedMsgIdSet.clear();
 
 destroyAllSyncSessions();
+currentRoomHash = '';
+currentCryptoKey = null;
 if (ydoc) { try { ydoc.destroy(); } catch (e) {} ydoc = null; yStoreMap = null; }
 await clearDB('nsb_ydoc_binary');
 
@@ -8265,13 +8620,20 @@ populateYDocFromLocal(true);
 try {
 await saveToDB('nsb_ydoc_binary', Array.from(Y.encodeStateAsUpdate(ydoc)));
 } catch (e) {}
+} else {
+populateYDocFromLocal(true);
 }
 isWipingInProgress = false;
 
 const newCreds = generateComplexCredentials();
 await applyRoomAndConnect(newCreds.roomNumber, newCreds.password);
 
-updateSyncStatusUI('connected', '✅ 킬스위치 작동 완료 · 새로운 보안 방으로 대피됨');
+updateSyncStatusUI(
+isAirplaneMode ? '' : 'connected',
+isAirplaneMode
+? '✅ 킬스위치 작동 완료 · 새 보안 방 대피됨 (비행기 모드 유지)'
+: '✅ 킬스위치 작동 완료 · 새로운 보안 방으로 대피됨'
+);
 showToast('체크아웃 완료: 외부 기기 데이터를 파기하고 새 보안 방으로 이동했습니다.');
 if (checkoutBtn) {
 checkoutBtn.textContent = '✅ 대피 완료';
@@ -8280,6 +8642,8 @@ setTimeout(() => { checkoutBtn.textContent = origBtnText; checkoutBtn.disabled =
 } catch (err) {
 isWipingInProgress = false;
 if (checkoutBtn) { checkoutBtn.textContent = origBtnText; checkoutBtn.disabled = false; }
+} finally {
+isCheckingOut = false;
 }
 };
 
@@ -8334,8 +8698,10 @@ if (typeof window.__updateStaticCaret === 'function') window.__updateStaticCaret
 }
 
 toggleMinimapBtn.addEventListener('click', () => {
-minimapPanel.classList.toggle('open');
-toggleMinimapBtn.classList.toggle('active');
+const willOpen = !minimapPanel.classList.contains('open');
+minimapPanel.classList.toggle('open', willOpen);
+toggleMinimapBtn.classList.toggle('active', willOpen);
+if (willOpen) updateMinimapState(true);
 });
 
 modalTitleInput.addEventListener('input', () => {
@@ -9017,6 +9383,7 @@ applyQuestionFontStep(localQStep);
 }
 
 isAppInitialized = true;
+updateAirplaneModeUI();
 if (recoveredFromLocalStorage) {
 saveData(true);
 }
@@ -9050,51 +9417,61 @@ creds = generateComplexCredentials();
 await saveToDB('nsb_sync_credentials', creds);
 }
 
-let yjsLoadedEarly = false;
-try {
-const yMod = await Promise.race([
-loadYjsModuleWithFallback(),
-new Promise(resolve => setTimeout(() => resolve(null), 2500))
+if (!isAirplaneMode) {
+await Promise.race([
+ensureYjsInitialized(true),
+new Promise(resolve => setTimeout(resolve, 2500))
 ]);
-if (yMod && !isWipingInProgress) {
+}
+
+if (roomConnectSeq === 0 && !isWipingInProgress && !isCheckingIn && !isCheckingOut) {
+await applyRoomAndConnect(creds.roomNumber, creds.password);
+}
+}, 150);
+}
+
+let yjsInitPromise = null;
+async function ensureYjsInitialized(applyStoredBinary = false) {
+if (ydoc && yStoreMap) return true;
+if (yjsInitPromise) return yjsInitPromise;
+yjsInitPromise = (async () => {
+try {
+const yMod = await loadYjsModuleWithFallback();
+if (!yMod || ydoc || isWipingInProgress || isKillSwitchTriggered || isAirplaneMode) return false;
 Y = yMod;
 ydoc = new Y.Doc();
 yStoreMap = ydoc.getMap('butterflyNoteCRDT');
 
+if (applyStoredBinary) {
 const savedYBinary = await loadFromDB('nsb_ydoc_binary');
 if (savedYBinary && Array.isArray(savedYBinary) && savedYBinary.length > 0) {
 try { Y.applyUpdate(ydoc, new Uint8Array(savedYBinary), 'storage'); } catch (e) {}
 }
-
 if (yStoreMap.has('__KILL_SWITCH__')) {
 ydoc.transact(() => { yStoreMap.delete('__KILL_SWITCH__'); }, 'cleanup');
 await saveToDB('nsb_ydoc_binary', Array.from(Y.encodeStateAsUpdate(ydoc)));
 }
-
 populateYDocFromLocal(false);
 const initialEntries = {};
 yStoreMap.forEach((val, key) => { initialEntries[key] = val; });
 applyMergedMapToLocal(initialEntries);
-bindYDocEvents(ydoc);
-yjsLoadedEarly = true;
+} else {
+populateYDocFromLocal(false);
+try {
+await saveToDB('nsb_ydoc_binary', Array.from(Y.encodeStateAsUpdate(ydoc)));
+} catch (e) {}
 }
+
+bindYDocEvents(ydoc);
+return true;
 } catch (err) {
 console.warn('Yjs 로드 실패 (3-Way 직접 병합 모드로 동작):', err);
+return false;
+} finally {
+yjsInitPromise = null;
 }
-
-await applyRoomAndConnect(creds.roomNumber, creds.password);
-
-if (!yjsLoadedEarly) {
-loadYjsModuleWithFallback().then((yMod) => {
-if (!yMod || ydoc || isWipingInProgress) return;
-Y = yMod;
-ydoc = new Y.Doc();
-yStoreMap = ydoc.getMap('butterflyNoteCRDT');
-populateYDocFromLocal(false);
-bindYDocEvents(ydoc);
-}).catch(() => {});
-}
-}, 150);
+})();
+return yjsInitPromise;
 }
 
 initApp();
